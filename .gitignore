@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# data and outputs
+data/*
+!data/README.md
+results/*
+!results/.gitkeep
+
+# models and secrets
+*.pt
+*.safetensors
+*.bin
+.env
+
+# macOS
+.DS_Store
