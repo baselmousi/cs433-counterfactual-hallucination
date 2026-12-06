@@ -1,0 +1,11 @@
+# Mock model for plumbing tests: answers without looking at the input.
+backend: mock
+model_id: mock/gold
+revision: none
+mode: gold            # always_true | always_false | random | gold
+seed: 0                # used by mode random
+supports_logprobs: true
+batch_size: 64
+gen_params:
+  temperature: 0
+  max_new_tokens: 8
