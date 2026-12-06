@@ -203,3 +203,25 @@ def test_report_rerun_is_identical(data_root, make_experiment):
 
 def pd_isnull(x):
     return x is None or x != x
+
+
+def test_max_pairs(data_root, make_experiment):
+    cfg = make_experiment(["mock_gold"])
+    summary = go(cfg, data_root, max_pairs=2)
+    assert summary["counts"]["mock/gold"] == {"items": 20, "cached": 0, "new": 20, "errors": 0}
+    (prov,) = read_jsonl(data_root / "results/test_run/runs.jsonl")
+    assert prov["config"]["max_pairs"] == 2
+    # dropping the limit reuses the first two pairs
+    summary = go(cfg, data_root)
+    assert summary["counts"]["mock/gold"] == {"items": 30, "cached": 20, "new": 10, "errors": 0}
+
+
+def test_max_pairs_in_config(data_root, make_experiment):
+    import yaml
+
+    cfg = make_experiment(["mock_gold"])
+    raw = yaml.safe_load(cfg.read_text()) | {"max_pairs": 1}
+    cfg.write_text(yaml.safe_dump(raw))
+    assert go(cfg, data_root)["counts"]["mock/gold"]["items"] == 10
+    with pytest.raises(ValueError, match="max_pairs"):
+        go(cfg, data_root, max_pairs=0)

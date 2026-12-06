@@ -58,10 +58,17 @@ def load_model_config(name: str) -> dict[str, Any]:
     return cfg
 
 
-def resolve_config(path: Path) -> dict[str, Any]:
-    """Experiment config with model configs inlined and every name checked."""
+def resolve_config(path: Path, max_pairs: int | None = None) -> dict[str, Any]:
+    """Experiment config with model configs inlined and every name checked.
+
+    ``max_pairs`` (first N pairs of the subset) overrides the config's own max_pairs.
+    """
     path = Path(path)
     raw = yaml.safe_load(path.read_text())
+    if max_pairs is None:
+        max_pairs = raw.get("max_pairs")
+    if max_pairs is not None and (not isinstance(max_pairs, int) or max_pairs < 1):
+        raise ValueError(f"{path}: max_pairs must be a positive integer, got {max_pairs!r}")
     subset = raw.get("subset", "all")
     if subset not in SUBSETS:
         raise ValueError(f"{path}: subset must be one of {SUBSETS}, got {subset!r}")
@@ -87,14 +94,18 @@ def resolve_config(path: Path) -> dict[str, Any]:
         "config_file": path.name,
         "dataset": raw["dataset"],
         "subset": subset,
+        "max_pairs": max_pairs,
         "models": models,
         "conditions": {c: list(p) for c, p in conditions.items()},
     }
 
 
 def build_grid(cfg: dict[str, Any], data_root: Path = ROOT) -> tuple[list[dict], list[Item]]:
-    """(pairs, items) for the config: every condition x prompt over the subset's pairs."""
+    """(pairs, items) for the config: every condition x prompt over the subset's pairs (the
+    first max_pairs of them when set)."""
     pairs = load_pairs(data_root / cfg["dataset"], unanimous_only=cfg["subset"] == "unanimous")
+    if cfg.get("max_pairs"):
+        pairs = pairs[: cfg["max_pairs"]]
     items = []
     for cond, prompt_ids in cfg["conditions"].items():
         for pid in prompt_ids:
@@ -217,10 +228,11 @@ def run_experiment(
     data_root: Path = ROOT,
     backend_factory: Callable[[dict], Backend] = get_backend,
     log: Callable[[str], None] = lambda msg: None,
+    max_pairs: int | None = None,
 ) -> dict[str, Any]:
     """Run (or resume) an experiment; returns {run_id, run_dir, counts per model_id}."""
     started = _now()
-    cfg = resolve_config(config_path)
+    cfg = resolve_config(config_path, max_pairs)
     pairs, items = build_grid(cfg, data_root)
     unanimous = {p["pair_id"]: bool(p["in_unanimous_set"]) for p in pairs}
 
