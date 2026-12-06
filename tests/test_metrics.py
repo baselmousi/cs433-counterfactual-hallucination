@@ -265,3 +265,107 @@ def test_bootstrap_all_none_returns_none():
 def test_bootstrap_empty_raises():
     with pytest.raises(ValueError):
         m.bootstrap_ci(coverage, [])
+
+
+# --- control conditions (blank, text_only) --------------------------------------------------
+
+
+def control_df(answers: dict[str, tuple[str, str]], roles=("XA", "XB")) -> pd.DataFrame:
+    rows = [{"pair_id": pid, "role": r, "parsed": a}
+            for pid, ans in answers.items() for r, a in zip(roles, ans, strict=True)]
+    return pd.DataFrame(rows)
+
+
+def test_control_metrics():
+    df = control_df({"p0": ("T", "F"), "p1": ("F", "F"), "p2": ("T", "T"), "p3": ("U", "X")})
+    r = m.control_metrics(m.control_pairs(df))
+    assert r["n"] == 4
+    assert r["accept_rate"] == 3 / 8
+    assert r["u_rate"] == 1 / 8
+    assert r["x_rate"] == 1 / 8
+
+
+def test_control_text_only_roles():
+    df = control_df({"p0": ("T", "F")}, roles=("NA", "NB"))
+    assert m.control_metrics(m.control_pairs(df))["accept_rate"] == 0.5
+
+
+def test_control_missing_role_raises():
+    df = control_df({"p0": ("T", "F"), "p1": ("F", "F")}).iloc[:-1]
+    with pytest.raises(ValueError, match="p1"):
+        m.control_pairs(df)
+
+
+def test_control_mixed_roles_raise():
+    df = pd.DataFrame([{"pair_id": "p0", "role": "XA", "parsed": "T"},
+                       {"pair_id": "p0", "role": "NB", "parsed": "T"}])
+    with pytest.raises(ValueError):
+        m.control_pairs(df)
+
+
+# --- forced choice --------------------------------------------------------------------------
+
+
+def fc_df(answers: dict[str, str]) -> pd.DataFrame:
+    """answers: pair_id -> 4 letters for (A|AB, A|BA, B|AB, B|BA); gold is A, B, B, A."""
+    keys = [("A", "AB", "A"), ("A", "BA", "B"), ("B", "AB", "B"), ("B", "BA", "A")]
+    rows = [{"pair_id": pid, "role": role, "order": order, "gold": gold, "parsed": a}
+            for pid, ans in answers.items()
+            for (role, order, gold), a in zip(keys, ans, strict=True)]
+    return pd.DataFrame(rows)
+
+
+def test_fc_metrics_gold():
+    r = m.fc_metrics(m.fc_pairs(fc_df({"p0": "ABBA", "p1": "ABBA"})))
+    assert r == {"n": 2, "item_accuracy": 1.0, "pair_accuracy": 1.0, "a_rate": 0.5, "x_rate": 0.0}
+
+
+def test_fc_metrics_always_a():
+    r = m.fc_metrics(m.fc_pairs(fc_df({"p0": "AAAA", "p1": "AAAA"})))
+    assert r["item_accuracy"] == 0.5
+    assert r["pair_accuracy"] == 0.0
+    assert r["a_rate"] == 1.0
+
+
+def test_fc_metrics_mixed():
+    # p0 all correct; p1 one X (wrong) and one wrong letter.
+    r = m.fc_metrics(m.fc_pairs(fc_df({"p0": "ABBA", "p1": "XBAA"})))
+    assert r["item_accuracy"] == 6 / 8
+    assert r["pair_accuracy"] == 0.5
+    assert r["a_rate"] == 4 / 8
+    assert r["x_rate"] == 1 / 8
+
+
+def test_fc_missing_item_raises():
+    df = fc_df({"p0": "ABBA"}).iloc[:3]
+    with pytest.raises(ValueError, match="p0"):
+        m.fc_pairs(df)
+
+
+def test_fc_invalid_answer_raises():
+    with pytest.raises(ValueError):
+        m.fc_pairs(fc_df({"p0": "ABBT"}))
+
+
+# --- bootstrap on per-pair frames and dict-valued metrics -----------------------------------
+
+
+def test_bootstrap_accepts_dataframe():
+    pairs = m.fc_pairs(fc_df({f"p{i}": "ABBA" if i % 2 else "AAAA" for i in range(20)}))
+    lo, hi = m.bootstrap_ci(lambda d: m.fc_metrics(d)["pair_accuracy"], pairs, n=200)
+    assert lo < 0.5 < hi
+
+
+def test_bootstrap_cis_matches_single_metric_calls():
+    pats = m.patterns(results_df(DOC_EXAMPLE))
+    cis = m.bootstrap_cis(m.pair_metrics, pats, n=200, seed=3)
+    assert cis["coverage"] == m.bootstrap_ci(coverage, pats, n=200, seed=3)
+    assert cis["cfhr"] == m.bootstrap_ci(cfhr, pats, n=200, seed=3)
+    assert "n" not in cis  # counts get no interval
+
+
+def test_bootstrap_cis_none_values():
+    with pytest.warns(UserWarning, match="cfhr"):
+        cis = m.bootstrap_cis(m.pair_metrics, ["FFFF"] * 5, n=50)
+    assert cis["cfhr"] == (None, None)
+    assert cis["coverage"] == (0.0, 0.0)

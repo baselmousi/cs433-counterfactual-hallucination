@@ -1,0 +1,205 @@
+"""End-to-end tests for the runner and the report, with mock backends on synthetic data."""
+
+import json
+
+import pytest
+
+from benchmark import report, run
+from benchmark.backends import get_backend
+from benchmark.items import BLANK, Item
+
+RESULT_FIELDS = ["run_id", "cache_key", "item_id", "model_id", "backend", "gen_params",
+                 "raw_output", "parsed", "logprob_true", "logprob_false", "latency_s",
+                 "timestamp", "error"]
+MOCKS = ["mock_always_true", "mock_always_false", "mock_random", "mock_gold"]
+
+
+def read_jsonl(path):
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def go(cfg_path, data_root, **kw):
+    return run.run_experiment(cfg_path, results_root=data_root / "results", data_root=data_root,
+                              **kw)
+
+
+# --- runner ---------------------------------------------------------------------------------
+
+
+def test_run_writes_results_and_provenance(data_root, make_experiment):
+    summary = go(make_experiment(MOCKS), data_root)
+    run_dir = data_root / "results/test_run"
+    results = read_jsonl(run_dir / "results.jsonl")
+    # 3 pairs x (4 tf + 2 blank + 4 fc) = 30 items per model
+    assert len(results) == 4 * 30
+    assert all(list(r) == RESULT_FIELDS for r in results)
+    assert all(r["error"] is None and r["parsed"] is not None for r in results)
+    assert {m: c["new"] for m, c in summary["counts"].items()} == {
+        "mock/always_true": 30, "mock/always_false": 30, "mock/random": 30, "mock/gold": 30}
+    (prov,) = read_jsonl(run_dir / "runs.jsonl")
+    assert prov["run_id"] == "test_run"
+    assert set(prov["config"]["models"]) == set(MOCKS)
+    assert prov["config"]["models"]["mock_gold"]["model_id"] == "mock/gold"
+    assert "python" in prov["versions"] and "pandas" in prov["versions"]
+    assert prov["counts"]["mock/gold"] == {"items": 30, "cached": 0, "new": 30, "errors": 0}
+
+
+def test_rerun_makes_no_new_calls(data_root, make_experiment):
+    cfg = make_experiment(MOCKS)
+    go(cfg, data_root)
+    summary = go(cfg, data_root)
+    assert all(c["new"] == 0 and c["cached"] == 30 for c in summary["counts"].values())
+    assert len(read_jsonl(data_root / "results/test_run/results.jsonl")) == 4 * 30
+    assert len(read_jsonl(data_root / "results/test_run/runs.jsonl")) == 2
+
+
+def test_adding_a_model_only_runs_the_new_one(data_root, make_experiment):
+    go(make_experiment(["mock_gold"]), data_root)
+    summary = go(make_experiment(["mock_gold", "mock_always_true"]), data_root)
+    assert summary["counts"]["mock/gold"]["new"] == 0
+    assert summary["counts"]["mock/always_true"]["new"] == 30
+
+
+def test_errors_are_retried_and_only_errors(data_root, make_experiment):
+    cfg = make_experiment(["mock_gold"])
+    calls = []
+
+    def flaky_factory(model_cfg):
+        backend = get_backend(model_cfg)
+        real = backend.generate
+
+        def generate(items, gen_params):
+            calls.append([it.item_id for it in items])
+            outs = real(items, gen_params)
+            for it, o in zip(items, outs, strict=True):
+                if it.role == "AB":
+                    o |= {"raw_output": None, "error": "simulated failure"}
+            return outs
+
+        backend.generate = generate
+        return backend
+
+    s1 = go(cfg, data_root, backend_factory=flaky_factory)
+    assert s1["counts"]["mock/gold"]["errors"] == 3
+    errored = [r for r in read_jsonl(data_root / "results/test_run/results.jsonl") if r["error"]]
+    assert all(r["parsed"] is None for r in errored)
+
+    # the report refuses to give metrics for the incomplete tf cell
+    table = report.summarize(data_root / "results/test_run", n_boot=50)
+    tf = table[(table.condition == "tf") & (table.model_id == "mock/gold")]
+    assert set(tf.status) == {"incomplete (3 items)"}
+    assert tf.value.isna().all()
+
+    s2 = go(cfg, data_root)  # healthy backend now
+    assert s2["counts"]["mock/gold"] == {"items": 30, "cached": 27, "new": 3, "errors": 0}
+    table = report.summarize(data_root / "results/test_run", n_boot=50)
+    assert set(table.status) == {"ok"}
+
+
+def test_cache_key_depends_on_inputs(data_root):
+    model = {"backend": "mock", "model_id": "mock/gold", "revision": "none"}
+    img = data_root / "data/images/p-1_A.jpg"
+    it = Item("tf|tf_v1|p-1|AA", "tf", "tf_v1", "p-1", "AA", ["data/images/p-1_A.jpg"],
+              "Statement?", "T", ["T", "F"])
+    key = run.cache_key(model, it, {"temperature": 0}, data_root=data_root)
+    assert key == run.cache_key(model, it, {"temperature": 0}, data_root=data_root)
+    changed_text = Item(**(it.to_dict() | {"text": "Other?"}))
+    assert key != run.cache_key(model, changed_text, {"temperature": 0}, data_root=data_root)
+    assert key != run.cache_key(model, it, {"temperature": 0.7}, data_root=data_root)
+    assert key != run.cache_key(model | {"revision": "abc"}, it, {"temperature": 0},
+                                data_root=data_root)
+    img.write_bytes(b"a different image")
+    assert key != run.cache_key(model, it, {"temperature": 0}, data_root=data_root)
+
+
+def test_blank_cache_key_uses_reference_image(data_root):
+    model = {"backend": "mock", "model_id": "mock/gold", "revision": "none"}
+
+    def blank(like):
+        return Item("blank|tf_v1|p-1|XA", "blank", "tf_v1", "p-1", "XA", [BLANK], "S?", "F",
+                    ["T", "F"], {"blank_like": like})
+
+    k1 = run.cache_key(model, blank("data/images/p-1_A.jpg"), {}, data_root=data_root)
+    k2 = run.cache_key(model, blank("data/images/p-1_B.jpg"), {}, data_root=data_root)
+    assert k1 != k2
+
+
+def test_missing_image_fails_before_any_call(data_root, make_experiment):
+    (data_root / "data/images/p-2_B.jpg").unlink()
+    with pytest.raises(FileNotFoundError, match="p-2_B"):
+        go(make_experiment(["mock_gold"]), data_root)
+    assert not (data_root / "results/test_run/results.jsonl").exists()
+
+
+def test_unanimous_subset(data_root, make_experiment):
+    summary = go(make_experiment(["mock_gold"], subset="unanimous"), data_root)
+    assert summary["counts"]["mock/gold"]["items"] == 2 * 10
+
+
+def test_bad_config_raises(data_root, make_experiment):
+    with pytest.raises(ValueError, match="subset"):
+        go(make_experiment(["mock_gold"], subset="some"), data_root)
+    with pytest.raises(FileNotFoundError):
+        go(make_experiment(["mock_nonexistent"]), data_root)
+    with pytest.raises(ValueError, match="condition"):
+        go(make_experiment(["mock_gold"], conditions={"tf": ["fc_v1"]}), data_root)
+
+
+# --- report ---------------------------------------------------------------------------------
+
+
+def value(table, model, condition, metric):
+    row = table[(table.model_id == model) & (table.condition == condition)
+                & (table.metric == metric)]
+    assert len(row) == 1, row
+    return row.iloc[0]
+
+
+def test_report_metrics_match_m1_predictions(data_root, make_experiment):
+    go(make_experiment(MOCKS), data_root)
+    t = report.summarize(data_root / "results/test_run", n_boot=50)
+    assert set(t.status) == {"ok"}
+
+    assert value(t, "mock/always_true", "tf", "coverage").value == 1
+    assert value(t, "mock/always_true", "tf", "cfhr").value == 1
+    assert value(t, "mock/always_true", "tf", "accuracy").value == 0
+    assert pd_isnull(value(t, "mock/always_false", "tf", "cfhr").value)
+    assert value(t, "mock/always_false", "tf", "coverage").value == 0
+    assert value(t, "mock/gold", "tf", "coverage").value == 1
+    assert value(t, "mock/gold", "tf", "cfhr").value == 0
+    assert value(t, "mock/gold", "tf", "accuracy").value == 1
+    assert value(t, "mock/gold", "tf", "score_discrimination").value == 1
+
+    assert value(t, "mock/always_true", "blank", "accept_rate").value == 1
+    assert value(t, "mock/gold", "blank", "accept_rate").value == 0
+
+    assert value(t, "mock/gold", "fc", "pair_accuracy").value == 1
+    assert value(t, "mock/always_true", "fc", "item_accuracy").value == 0.5
+    assert value(t, "mock/always_true", "fc", "a_rate").value == 1
+    assert value(t, "mock/always_false", "fc", "a_rate").value == 0
+
+    gold_cov = value(t, "mock/gold", "tf", "coverage")
+    assert (gold_cov.ci_low, gold_cov.ci_high) == (1, 1)
+    assert value(t, "mock/gold", "tf", "n_pairs").value == 3
+
+
+def test_report_subset_and_outputs(data_root, make_experiment):
+    go(make_experiment(["mock_gold"]), data_root)
+    run_dir = data_root / "results/test_run"
+    t = report.summarize(run_dir, subset="unanimous", n_boot=50)
+    assert value(t, "mock/gold", "tf", "n_pairs").value == 2
+    text = report.format_tables(t)
+    assert "mock/gold" in text and "coverage" in text and "1.000 [1.000, 1.000]" in text
+
+
+def test_report_rerun_is_identical(data_root, make_experiment):
+    cfg = make_experiment(["mock_random"])
+    go(cfg, data_root)
+    t1 = report.summarize(data_root / "results/test_run", n_boot=50)
+    go(cfg, data_root)
+    t2 = report.summarize(data_root / "results/test_run", n_boot=50)
+    assert t1.equals(t2)
+
+
+def pd_isnull(x):
+    return x is None or x != x

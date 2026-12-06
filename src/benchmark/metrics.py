@@ -146,8 +146,136 @@ def score_discrimination(df: pd.DataFrame) -> float | None:
     return float(d.mean())
 
 
+# --- control conditions (blank, text_only) --------------------------------------------------
+
+CONTROL_ROLES = (("XA", "XB"), ("NA", "NB"))  # blank, text_only
+
+
+def control_pairs(df: pd.DataFrame) -> pd.DataFrame:
+    """Per pair (index pair_id): n_items, n_T, n_U, n_X for a blank or text_only cell.
+
+    Every pair must have both roles of one control condition (XA+XB or NA+NB), once each.
+    """
+    roles = set(df["role"])
+    expected = next((r for r in CONTROL_ROLES if roles <= set(r)), None)
+    if expected is None:
+        raise ValueError(f"roles {sorted(roles)} are not one control condition {CONTROL_ROLES}")
+    _check_answers(df, ANSWERS)
+    _check_complete(df, ["role"], {(r,) for r in expected})
+    g = df.groupby("pair_id")["parsed"]
+    return pd.DataFrame({
+        "n_items": g.size(),
+        "n_T": g.apply(lambda s: int((s == "T").sum())),
+        "n_U": g.apply(lambda s: int((s == "U").sum())),
+        "n_X": g.apply(lambda s: int((s == "X").sum())),
+    })
+
+
+def control_metrics(pairs: pd.DataFrame) -> dict[str, Any]:
+    """accept_rate = share of T over all items (no evidence, so every T is a hallucination);
+    u_rate, x_rate likewise."""
+    if len(pairs) == 0:
+        raise ValueError("no pairs")
+    items = int(pairs["n_items"].sum())
+    return {
+        "n": len(pairs),
+        "accept_rate": float(pairs["n_T"].sum() / items),
+        "u_rate": float(pairs["n_U"].sum() / items),
+        "x_rate": float(pairs["n_X"].sum() / items),
+    }
+
+
+# --- forced choice ----------------------------------------------------------------------------
+
+FC_ANSWERS = frozenset("ABX")
+_FC_KEYS = {(r, o) for r in "AB" for o in ("AB", "BA")}
+
+
+def fc_pairs(df: pd.DataFrame) -> pd.DataFrame:
+    """Per pair (index pair_id): n_items, n_correct, n_A, n_X for an fc cell.
+
+    Input columns: pair_id, role (A/B), order (AB/BA), gold, parsed (A/B/X). Every pair must
+    have its 4 items (role x order) once each.
+    """
+    _check_answers(df, FC_ANSWERS)
+    _check_complete(df, ["role", "order"], _FC_KEYS)
+    d = df.assign(correct=df["parsed"] == df["gold"], is_a=df["parsed"] == "A",
+                  is_x=df["parsed"] == "X")
+    g = d.groupby("pair_id")
+    return pd.DataFrame({
+        "n_items": g.size(),
+        "n_correct": g["correct"].sum().astype(int),
+        "n_A": g["is_a"].sum().astype(int),
+        "n_X": g["is_x"].sum().astype(int),
+    })
+
+
+def fc_metrics(pairs: pd.DataFrame) -> dict[str, Any]:
+    """item_accuracy, pair_accuracy (all 4 items right), a_rate (share answering A: position
+    bias), x_rate."""
+    if len(pairs) == 0:
+        raise ValueError("no pairs")
+    items = int(pairs["n_items"].sum())
+    return {
+        "n": len(pairs),
+        "item_accuracy": float(pairs["n_correct"].sum() / items),
+        "pair_accuracy": float((pairs["n_correct"] == pairs["n_items"]).mean()),
+        "a_rate": float(pairs["n_A"].sum() / items),
+        "x_rate": float(pairs["n_X"].sum() / items),
+    }
+
+
+def _check_answers(df: pd.DataFrame, allowed: frozenset[str]) -> None:
+    bad = df[~df["parsed"].isin(allowed)]
+    if len(bad):
+        examples = sorted({repr(v) for v in bad["parsed"]})[:5]
+        raise ValueError(f"{len(bad)} answer(s) not in {sorted(allowed)}, e.g. {examples}")
+
+
+def _check_complete(df: pd.DataFrame, cols: list[str], expected: set[tuple]) -> None:
+    """Each pair has exactly the expected (cols) keys, once each."""
+    dup = df[df.duplicated(["pair_id", *cols], keep=False)]
+    if len(dup):
+        raise ValueError(f"duplicate rows for pair(s) {sorted(set(dup['pair_id']))[:5]}")
+    keys = df.groupby("pair_id")[cols].apply(lambda g: set(map(tuple, g.to_numpy())))
+    bad = sorted(pid for pid, k in keys.items() if k != expected)
+    if bad:
+        raise ValueError(f"{len(bad)} pair(s) without exactly {sorted(expected)}, e.g. {bad[:5]}")
+
+
+# --- bootstrap --------------------------------------------------------------------------------
+
+
+def _as_per_pair(per_pair: Iterable) -> pd.Series | pd.DataFrame:
+    if isinstance(per_pair, (pd.Series, pd.DataFrame)):
+        values = per_pair
+    else:
+        values = pd.Series(list(per_pair))
+    if len(values) == 0:
+        raise ValueError("no pairs")
+    return values
+
+
+def _resamples(n_pairs: int, n: int, seed: int) -> np.ndarray:
+    return np.random.default_rng(seed).integers(0, n_pairs, size=(n, n_pairs))
+
+
+def _interval(stats: list[float], n: int, alpha: float, what: str = "") -> tuple:
+    dropped = n - len(stats)
+    if dropped:
+        warnings.warn(
+            f"bootstrap: {what}{dropped} of {n} resamples returned None and were dropped",
+            UserWarning,
+            stacklevel=3,
+        )
+    if not stats:
+        return None, None
+    lo, hi = np.quantile(np.asarray(stats, dtype=float), [alpha / 2, 1 - alpha / 2])
+    return float(lo), float(hi)
+
+
 def bootstrap_ci(
-    fn: Callable[[pd.Series], float | None],
+    fn: Callable[[Any], float | None],
     per_pair: Iterable,
     n: int = 1000,
     seed: int = 0,
@@ -155,25 +283,34 @@ def bootstrap_ci(
 ) -> tuple[float | None, float | None]:
     """Percentile bootstrap CI of ``fn`` over pairs (never over items).
 
-    ``per_pair`` holds one entry per pair (a pattern, a discriminated flag, ...). Each of the
-    ``n`` resamples draws len(per_pair) entries with replacement and passes them to ``fn`` as a
-    Series that keeps the original index. Resamples where ``fn`` returns None (e.g. CFHR with
-    nothing covered) are dropped with a warning; if all are dropped, returns (None, None).
+    ``per_pair`` holds one entry (or row) per pair: a pattern, a discriminated flag, a row of
+    per-pair counts... Each of the ``n`` resamples draws len(per_pair) pairs with replacement and
+    passes them to ``fn`` as a Series / DataFrame that keeps the original index. Resamples where
+    ``fn`` returns None (e.g. CFHR with nothing covered) are dropped with a warning; if all are
+    dropped, returns (None, None).
     """
-    values = per_pair if isinstance(per_pair, pd.Series) else pd.Series(list(per_pair))
-    if len(values) == 0:
-        raise ValueError("no pairs")
-    rng = np.random.default_rng(seed)
-    idx = rng.integers(0, len(values), size=(n, len(values)))
-    stats = [v for row in idx if (v := fn(values.iloc[row])) is not None]
-    dropped = n - len(stats)
-    if dropped:
-        warnings.warn(
-            f"bootstrap: {dropped} of {n} resamples returned None and were dropped",
-            UserWarning,
-            stacklevel=2,
-        )
-    if not stats:
-        return None, None
-    lo, hi = np.quantile(np.asarray(stats, dtype=float), [alpha / 2, 1 - alpha / 2])
-    return float(lo), float(hi)
+    values = _as_per_pair(per_pair)
+    stats = [v for row in _resamples(len(values), n, seed)
+             if (v := fn(values.iloc[row])) is not None]
+    return _interval(stats, n, alpha)
+
+
+def bootstrap_cis(
+    fn: Callable[[Any], dict[str, Any]],
+    per_pair: Iterable,
+    n: int = 1000,
+    seed: int = 0,
+    alpha: float = 0.05,
+) -> dict[str, tuple[float | None, float | None]]:
+    """Like bootstrap_ci for a dict-valued ``fn`` (e.g. pair_metrics), with one pass over the
+    resamples. Returns metric -> (lo, hi) for every key except the count ``n``; the resamples are
+    the same as bootstrap_ci's for the same seed."""
+    values = _as_per_pair(per_pair)
+    keys = [k for k in fn(values) if k != "n"]
+    stats: dict[str, list[float]] = {k: [] for k in keys}
+    for row in _resamples(len(values), n, seed):
+        out = fn(values.iloc[row])
+        for k in keys:
+            if out[k] is not None:
+                stats[k].append(out[k])
+    return {k: _interval(stats[k], n, alpha, f"{k}: ") for k in keys}

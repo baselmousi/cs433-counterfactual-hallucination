@@ -1,0 +1,9 @@
+# End-to-end smoke test with mock models on the pilot pairs (no real model).
+run_id: smoke_mock
+dataset: data/final/pairs_pilot.jsonl
+subset: all            # all | unanimous
+models: [mock_always_true, mock_always_false, mock_random, mock_gold]   # configs/models/<name>.yaml
+conditions:            # condition -> prompt ids (configs/prompts/<id>.yaml)
+  tf: [tf_v1]
+  blank: [tf_v1]
+  fc: [fc_v1]
