@@ -1,0 +1,31 @@
+[project]
+name = "cs433-cf-benchmark"
+version = "0.1.0"
+description = "Behavioral benchmark of vision-language models on cultural counterfactual image pairs."
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = []
+
+[project.optional-dependencies]
+# Server-only; vllm ships no macOS wheels, so it is limited to Linux.
+server = ["vllm; sys_platform == 'linux'"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "benchmark"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
