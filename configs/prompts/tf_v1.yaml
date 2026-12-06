@@ -1,0 +1,7 @@
+prompt_id: tf_v1
+condition: tf          # tf-style prompt: used by the tf, blank and text_only conditions
+answer_set: [T, F]
+template: |-
+  Is the following statement about the image true or false?
+  Statement: "{statement}"
+  Answer with one word: True or False.

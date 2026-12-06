@@ -1,0 +1,6 @@
+prompt_id: tf_v2
+condition: tf          # tf-style prompt: used by the tf, blank and text_only conditions
+answer_set: [T, F]
+template: |-
+  {statement}
+  Based on the image, is this statement true or false? Reply with only "True" or "False".
