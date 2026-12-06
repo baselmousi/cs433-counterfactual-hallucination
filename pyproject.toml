@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "Behavioral benchmark of vision-language models on cultural counterfactual image pairs."
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
-dependencies = []
+dependencies = [
+    "numpy>=2.3.5",
+    "pandas>=3.1.2",
+]
 
 [project.optional-dependencies]
 # Server-only; vllm ships no macOS wheels, so it is limited to Linux.
