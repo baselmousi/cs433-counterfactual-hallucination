@@ -77,6 +77,15 @@ def image_path(pair_id: str, side: str) -> Path:
     return IMAGES_DIR / f"{pair_id}_{side}.jpg"
 
 
+def load_pairs(path: Path, unanimous_only: bool = False) -> list[Record]:
+    """Read a pairs file (pairs.jsonl / pairs_pilot.jsonl); optionally keep the unanimous set."""
+    with Path(path).open() as f:
+        pairs = [json.loads(line) for line in f if line.strip()]
+    if unanimous_only:
+        pairs = [p for p in pairs if p["in_unanimous_set"]]
+    return pairs
+
+
 def write_jsonl(records: list[Record], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as f:

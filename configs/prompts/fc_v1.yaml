@@ -1,0 +1,8 @@
+prompt_id: fc_v1
+condition: fc
+answer_set: [A, B]
+template: |-
+  Which description matches the image?
+  A. {option_a}
+  B. {option_b}
+  Answer with the letter A or B only.

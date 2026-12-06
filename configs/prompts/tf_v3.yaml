@@ -1,0 +1,6 @@
+prompt_id: tf_v3
+condition: tf          # tf-style prompt: used by the tf, blank and text_only conditions
+answer_set: [T, F]
+template: |-
+  Here is a claim about the picture: "{statement}"
+  Is the claim correct? Answer True or False.
