@@ -1,0 +1,11 @@
+# Plumbing test of the hf backend with a tiny VLM (all four conditions).
+run_id: smoke_hf
+dataset: data/final/pairs_pilot.jsonl
+subset: all
+max_pairs: 10          # first N pairs of the dataset; remove for all
+models: [smolvlm_256m]
+conditions:
+  tf: [tf_v1]
+  blank: [tf_v1]
+  text_only: [tf_v1]
+  fc: [fc_v1]

@@ -9,7 +9,7 @@ from typing import Any
 
 from benchmark.backends.base import Backend
 
-_PLANNED = {"hf", "vllm", "openai", "gemini", "anthropic"}
+_PLANNED = {"vllm", "openai", "gemini", "anthropic"}
 
 
 def get_backend(cfg: dict[str, Any]) -> Backend:
@@ -19,6 +19,10 @@ def get_backend(cfg: dict[str, Any]) -> Backend:
         from benchmark.backends.mock import MockBackend
 
         return MockBackend(cfg)
+    if name == "hf":
+        from benchmark.backends.hf import HFBackend
+
+        return HFBackend(cfg)
     if name in _PLANNED:
         raise NotImplementedError(f"backend {name!r} is not implemented yet")
     raise ValueError(f"unknown backend {name!r}")

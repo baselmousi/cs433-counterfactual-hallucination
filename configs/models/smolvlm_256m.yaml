@@ -1,0 +1,12 @@
+# Tiny VLM for plumbing tests on the Mac (not for results).
+backend: hf
+model_id: HuggingFaceTB/SmolVLM-256M-Instruct
+revision: d039ab0d4b9311b617e8ffec1d06c8464364aeb3   # pinned Hub commit
+dtype: bfloat16
+device: auto            # mps > cuda > cpu
+supports_logprobs: true
+batch_size: 1
+processor_kwargs: {}
+gen_params:
+  temperature: 0        # greedy (do_sample=False)
+  max_new_tokens: 16
