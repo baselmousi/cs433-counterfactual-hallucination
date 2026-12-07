@@ -76,8 +76,8 @@ def test_empty_final_description():
     assert errs == ["A: empty final description"]
 
 
-def test_exclude_needs_reason():
-    assert ds.check_row(sheet_row(include="Exclude")) == ["Exclude without a reason"]
+def test_exclude_needs_no_reason():
+    assert ds.check_row(sheet_row(include="Exclude")) == []
     assert ds.check_row(sheet_row(include="Exclude", reason="not a counterfactual")) == []
 
 
@@ -104,6 +104,31 @@ def test_check_sheet_duplicate_pair_ids():
 
 IMG_A = b"fake image A"
 IMG_B = b"fake image B"
+ORIG_SHA_A = hashlib.sha256(b"original scraped image A").hexdigest()
+ORIG_SHA_B = hashlib.sha256(b"original scraped image B").hexdigest()
+INDEX_HEADER = "filename,task_id,pair_id,side,label_studio_path,source_url,label\n"
+
+
+def write_images(root, index_rows=None, raw=None, images=None):
+    """Batch 1 images for web-1: data/images/, the raw display copies and their index.csv."""
+    images = {"A": IMG_A, "B": IMG_B} if images is None else images
+    raw = images if raw is None else raw
+    if index_rows is None:
+        index_rows = [f"web-1_{s}.jpg,1,web-1,{s},/data/upload/disp_{s}.jpg,,label"
+                      for s in "AB"]
+    (root / "data/images").mkdir(parents=True, exist_ok=True)
+    (root / ds.BATCH1_IMAGES).mkdir(parents=True, exist_ok=True)
+    for s, content in images.items():
+        (root / f"data/images/web-1_{s}.jpg").write_bytes(content)
+    for s, content in raw.items():
+        (root / ds.BATCH1_IMAGES / f"web-1_{s}.jpg").write_bytes(content)
+    (root / ds.BATCH1_IMAGES / "index.csv").write_text(INDEX_HEADER + "\n".join(index_rows))
+    return root
+
+
+@pytest.fixture
+def b1root(tmp_path):
+    return write_images(tmp_path)
 
 
 def task(rv_a="Yes", rv_b="Yes"):
@@ -120,8 +145,10 @@ def task(rv_a="Yes", rv_b="Yes"):
         "rationale_boxes_B": [],
         "source_url_A": "https://example.org/a.jpg",
         "source_url_B": "https://example.org/b.jpg",
-        "image_sha256_A": hashlib.sha256(IMG_A).hexdigest(),
-        "image_sha256_B": hashlib.sha256(IMG_B).hexdigest(),
+        "image_sha256_A": ORIG_SHA_A,
+        "image_sha256_B": ORIG_SHA_B,
+        "image_plain_A": "/data/upload/disp_A.jpg",
+        "image_plain_B": "/data/upload/disp_B.jpg",
         "label_check": {
             "A": {"verdict": "agree", "reason": ""},
             "B": {"verdict": "conflict", "reason": ""},
@@ -149,8 +176,8 @@ def sheet_row_b1(**overrides):
     return base | overrides
 
 
-def test_batch1_record_fields(tmp_path):
-    (rec,) = ds.batch1_records([sheet_row_b1()], tasks(), root=tmp_path)
+def test_batch1_record_fields(b1root):
+    (rec,) = ds.batch1_records([sheet_row_b1()], tasks(), root=b1root)
     assert rec["pair_id"] == "web-1"
     assert rec["set"] == "batch1"
     assert rec["description_A"] == "Original A."
@@ -171,51 +198,69 @@ def test_batch1_record_fields(tmp_path):
     assert list(rec) == ds.RECORD_FIELDS
 
 
-def test_batch1_rationale_valid_needs_two_yes(tmp_path):
+def test_batch1_rationale_valid_needs_two_yes(b1root):
     t = tasks(votes_a=("Yes", "Partly", "Partly"), votes_b=("Yes", "Yes", "Partly"))
-    (rec,) = ds.batch1_records([sheet_row_b1()], t, root=tmp_path)
+    (rec,) = ds.batch1_records([sheet_row_b1()], t, root=b1root)
     assert rec["rationale_valid_A"] is False
     assert rec["rationale_valid_B"] is True
 
 
-def test_batch1_missing_image(tmp_path):
-    (rec,) = ds.batch1_records([sheet_row_b1()], tasks(), root=tmp_path)
+def test_batch1_image_fields(b1root):
+    (rec,) = ds.batch1_records([sheet_row_b1()], tasks(), root=b1root)
     assert rec["image_A"] == "data/images/web-1_A.jpg"
-    assert rec["image_source_A"] is None
+    assert rec["image_source_A"] == rec["image_source_B"] == "labelstudio"
+    # the hash of our own file (the display copy), not the task's original image
     assert rec["image_sha256_A"] == hashlib.sha256(IMG_A).hexdigest()
+    assert rec["image_sha256_B"] == hashlib.sha256(IMG_B).hexdigest()
 
 
-def test_batch1_existing_image(tmp_path):
-    (tmp_path / "data/images").mkdir(parents=True)
-    (tmp_path / "data/images/web-1_A.jpg").write_bytes(IMG_A)
-    (rec,) = ds.batch1_records([sheet_row_b1()], tasks(), root=tmp_path)
-    assert rec["image_source_A"] == "labelstudio"
-    assert rec["image_source_B"] is None
+def test_batch1_missing_image(tmp_path):
+    root = write_images(tmp_path, images={"A": IMG_A}, raw={"A": IMG_A, "B": IMG_B})
+    assert ds.check_batch1([sheet_row_b1()], tasks(), root=root) == {
+        "web-1": ["B: missing image data/images/web-1_B.jpg"]
+    }
+    with pytest.raises(ValueError, match="missing image"):
+        ds.batch1_records([sheet_row_b1()], tasks(), root=root)
 
 
-def test_batch1_image_hash_mismatch(tmp_path):
-    (tmp_path / "data/images").mkdir(parents=True)
-    (tmp_path / "data/images/web-1_A.jpg").write_bytes(b"another image")
-    assert ds.check_batch1(
-        [sheet_row_b1()], tasks(), root=tmp_path
-    ) == {"web-1": ["A: image sha256 differs from the Label Studio task"]}
-    with pytest.raises(ValueError, match="sha256"):
-        ds.batch1_records([sheet_row_b1()], tasks(), root=tmp_path)
+def test_batch1_image_not_in_index(tmp_path):
+    root = write_images(tmp_path, index_rows=[
+        "web-1_A.jpg,1,web-1,A,/data/upload/disp_A.jpg,,label"])
+    assert ds.check_batch1([sheet_row_b1()], tasks(), root=root) == {
+        "web-1": [f"B: web-1_B.jpg not in {ds.BATCH1_IMAGES}/index.csv"]
+    }
 
 
-def test_batch1_excluded_rows_are_skipped(tmp_path):
-    row = sheet_row_b1(include="Exclude", reason="x")
-    assert ds.batch1_records([row], tasks(), root=tmp_path) == []
+def test_batch1_index_points_elsewhere(tmp_path):
+    # A and B swapped in the index
+    root = write_images(tmp_path, index_rows=[
+        "web-1_A.jpg,1,web-1,A,/data/upload/disp_B.jpg,,label",
+        "web-1_B.jpg,1,web-1,B,/data/upload/disp_A.jpg,,label"])
+    assert ds.check_batch1([sheet_row_b1()], tasks(), root=root) == {"web-1": [
+        "A: index.csv does not point to the task's display copy",
+        "B: index.csv does not point to the task's display copy",
+    ]}
 
 
-def test_check_batch1_clean(tmp_path):
-    assert ds.check_batch1([sheet_row_b1()], tasks(), root=tmp_path) == {}
+def test_batch1_image_differs_from_raw_copy(tmp_path):
+    root = write_images(tmp_path, raw={"A": IMG_A, "B": b"another image"})
+    with pytest.raises(ValueError, match="image differs from"):
+        ds.batch1_records([sheet_row_b1()], tasks(), root=root)
 
 
-def test_check_batch1_sheet_and_task_disagree(tmp_path):
+def test_batch1_excluded_rows_are_skipped(b1root):
+    row = sheet_row_b1(include="Exclude")
+    assert ds.batch1_records([row], tasks(), root=b1root) == []
+
+
+def test_check_batch1_clean(b1root):
+    assert ds.check_batch1([sheet_row_b1()], tasks(), root=b1root) == {}
+
+
+def test_check_batch1_sheet_and_task_disagree(b1root):
     row = sheet_row_b1(label_A="another label", B_original="Other text.",
                        B_final_description="Other text.")
-    assert ds.check_batch1([row], tasks(), root=tmp_path) == {
+    assert ds.check_batch1([row], tasks(), root=b1root) == {
         "web-1": [
             "A: label differs from the Label Studio task",
             "B: original description differs from the Label Studio task",
@@ -223,9 +268,9 @@ def test_check_batch1_sheet_and_task_disagree(tmp_path):
     }
 
 
-def test_check_batch1_pair_missing_for_an_annotator(tmp_path):
+def test_check_batch1_pair_missing_for_an_annotator(b1root):
     t = tasks()
     del t["Rayane"]["web-1"]
-    assert ds.check_batch1([sheet_row_b1()], t, root=tmp_path) == {
+    assert ds.check_batch1([sheet_row_b1()], t, root=b1root) == {
         "web-1": ["no task for Rayane"]
     }

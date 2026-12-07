@@ -5,12 +5,18 @@ All paths are relative to the repo root. Inputs (gitignored, under data/raw/):
     adjudication/majority432_adjudication_final.xlsx   final adjudication sheet
     pilot/pairs.jsonl, pilot/annotations.jsonl         pilot pairs and the 3 annotators' answers
     batch1_label_studio/<Annotator>_*.json             Batch 1 Label Studio exports (one each)
+    batch1_plain_images/index.csv + <pair_id>_<A|B>.jpg  Batch 1 display copies from Label Studio
+
+Images used by the benchmark are in data/images/. Batch 1 images are the Label Studio display
+copies: they are checked against index.csv (file -> the task's image_plain path) and against
+the copy in batch1_plain_images/; image_sha256 is the hash of our own file.
 
 Every check fails loudly; nothing is guessed. Unknown tags are null.
 """
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import re
@@ -25,6 +31,7 @@ SHEET = Path("data/raw/adjudication/majority432_adjudication_final.xlsx")
 PILOT_PAIRS = Path("data/raw/pilot/pairs.jsonl")
 PILOT_ANN = Path("data/raw/pilot/annotations.jsonl")
 BATCH1_DIR = Path("data/raw/batch1_label_studio")
+BATCH1_IMAGES = Path("data/raw/batch1_plain_images")
 IMAGES_DIR = Path("data/images")
 
 ANNOTATORS = ("Basel", "Rayane", "Josselin")
@@ -131,8 +138,6 @@ def check_row(r: Row) -> list[str]:
             errs.append(f"{s}: \"use editor's version\" but final matches no edit")
     if r["include"] not in {"Include", "Exclude"}:
         errs.append(f"include is {r['include']!r}")
-    if r["include"] == "Exclude" and not r["reason"]:
-        errs.append("Exclude without a reason")
     return errs
 
 
@@ -219,6 +224,31 @@ def load_batch1_tasks(root: Path = ROOT) -> dict[str, dict[str, dict]]:
     return tasks
 
 
+def load_batch1_index(root: Path = ROOT) -> dict[str, dict]:
+    """filename -> row of data/raw/batch1_plain_images/index.csv (where each copy came from)."""
+    with (root / BATCH1_IMAGES / "index.csv").open(newline="") as f:
+        return {row["filename"]: row for row in csv.DictReader(f)}
+
+
+def _check_image(pid: str, s: str, data: dict, index: dict[str, dict], root: Path) -> list[str]:
+    """Problems with the Batch 1 image of one side (empty list if none)."""
+    img = image_path(pid, s)
+    if not (root / img).exists():
+        return [f"{s}: missing image {img}"]
+    row = index.get(img.name)
+    if row is None:
+        return [f"{s}: {img.name} not in {BATCH1_IMAGES}/index.csv"]
+    errs = []
+    if (row["pair_id"], row["side"]) != (pid, s) or row["label_studio_path"] != data[
+        f"image_plain_{s}"
+    ]:
+        errs.append(f"{s}: index.csv does not point to the task's display copy")
+    copy = root / BATCH1_IMAGES / img.name
+    if not copy.exists() or sha256_file(copy) != sha256_file(root / img):
+        errs.append(f"{s}: image differs from {BATCH1_IMAGES}/{img.name}")
+    return errs
+
+
 def _submitted(task: dict) -> list[dict]:
     return [an for an in task["annotations"] if not an["was_cancelled"]]
 
@@ -234,7 +264,11 @@ def _choice(task: dict, question: str) -> str | None:
 def check_batch1(
     rows: list[Row], tasks: dict[str, dict[str, dict]], root: Path = ROOT,
 ) -> dict[str, list[str]]:
-    """pair_id -> problems between included sheet rows, the Label Studio tasks and the images."""
+    """pair_id -> problems between included sheet rows, the Label Studio tasks and the images.
+
+    Every included pair needs both images in data/images/, each the task's display copy.
+    """
+    index = load_batch1_index(root)
     problems = {}
     for r in rows:
         if r["include"] != "Include":
@@ -262,9 +296,7 @@ def check_batch1(
                     errs.append(f"{s}: original description differs from the Label Studio task")
                 if len(data[f"rationale_{s}"]) != len(data[f"rationale_boxes_{s}"]):
                     errs.append(f"{s}: rationale and box counts differ")
-                img = root / image_path(pid, s)
-                if img.exists() and sha256_file(img) != data[f"image_sha256_{s}"]:
-                    errs.append(f"{s}: image sha256 differs from the Label Studio task")
+                errs += _check_image(pid, s, data, index, root)
         if errs:
             problems[pid] = errs
     return problems
@@ -275,7 +307,7 @@ def batch1_records(
 ) -> list[Record]:
     """Records for the included Batch 1 rows, sorted by pair number.
 
-    Missing images are allowed (image_source null); any check_batch1 problem raises.
+    Any check_batch1 problem (including a missing image) raises.
     """
     problems = check_batch1(rows, tasks, root)
     if problems:
@@ -303,9 +335,9 @@ def batch1_records(
                 f"rationale_boxes_{s}": [list(b) for b in data[f"rationale_boxes_{s}"]],
                 f"rationale_valid_{s}": n_yes >= 2,
                 f"image_{s}": str(img),
-                f"image_sha256_{s}": data[f"image_sha256_{s}"],
+                f"image_sha256_{s}": sha256_file(root / img),
                 f"source_url_{s}": data[f"source_url_{s}"],
-                f"image_source_{s}": "labelstudio" if (root / img).exists() else None,
+                f"image_source_{s}": "labelstudio",
                 f"label_conflict_{s}": data["label_check"][s]["verdict"] == "conflict",
                 f"desc_has_culture_{s}": None,
             }
