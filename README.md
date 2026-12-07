@@ -84,3 +84,90 @@ Main fields of a `pairs.jsonl` record (every field exists for side `_A` and side
 `pairs.jsonl` is rebuilt from the raw annotation files with
 `uv run --extra build python scripts/build_dataset.py`; this needs `data/raw/`, which is not
 distributed.
+
+## Running experiments
+
+An experiment config (`configs/experiments/*.yaml`) names the dataset, the model configs
+(`configs/models/*.yaml`) and the conditions with their prompts (`configs/prompts/*.yaml`).
+Everything a run produces goes to `results/<run_id>/` (not in git):
+
+| file | content |
+|---|---|
+| `results.jsonl` | one line per model call, append-only: raw output, parsed answer, log-probs, latency, prompt and visual token counts |
+| `plan.jsonl` | the item grid of the latest invocation (with gold answers and the unanimous flag) |
+| `runs.jsonl` | one line per invocation: resolved config, library versions, git commit, GPU, image processor settings in effect, the chat-templated prompt of one item per condition |
+| `metrics_all.csv`, `metrics_unanimous.csv` | written by `make_report.py` |
+
+```bash
+uv run python scripts/run_experiment.py configs/experiments/smoke_mock.yaml      # no model
+uv sync --extra hf                                                                # transformers + torch
+uv run --extra hf --env-file .env python scripts/run_experiment.py configs/experiments/pilot_qwen3b.yaml --max-pairs 5
+uv run python scripts/make_report.py results/<run_id>                             # all pairs
+uv run python scripts/make_report.py results/<run_id> --subset unanimous          # robustness check
+```
+
+Runs are resumable: rerunning a config skips every item that already has a non-error result
+(matched by a cache key over model, revision, item, prompt text, image hashes and generation
+parameters). The cache key does **not** include a model config's `dtype`,
+`processor_kwargs` or `expect_image_processor`: when you change any of them, give the
+experiment a new `run_id`.
+
+**Image resolution.** The Qwen2.5-VL configs cap images at about 1024 visual tokens
+(`max_pixels: 802816`), so the large pilot originals and the 1600x1200 Batch 1 copies get the
+same budget. Which `processor_kwargs` keys transformers honours changes between versions
+(5.22 needs `min_pixels` / `max_pixels` and silently ignores `size`), so each config also
+states `expect_image_processor`: the backend refuses to load if those settings are not in
+effect. Run ids ending in `_px1024` use the cap; the earlier pilot runs without the suffix used
+full resolution (up to ~16k visual tokens per pilot image).
+
+**On the Mac** (MPS): put `PYTORCH_ENABLE_MPS_FALLBACK=1` in `.env` and pass `--env-file .env`.
+Qwen2.5-VL-3B takes about 1-2 s per call, so the full core grid (20 items per pair) on all
+pairs takes a few hours; try `--max-pairs` first.
+
+## Running on a Slurm cluster
+
+The scripts in `scripts/slurm/` were used on a cluster with A100 GPUs and work on any Slurm
+cluster: they set only `--gres=gpu:1`, CPUs, memory and time, and you pass the cluster's
+partition, account and QOS to `sbatch` (list yours with `sinfo -s` and
+`sacctmgr show assoc user=$USER`). Submit everything from the repo root.
+
+1. Clone the repo, then get the images with the zip above (`data/raw/` is not needed to run).
+2. Create `.env` at the repo root (gitignored):
+
+   ```bash
+   HF_HOME=/path/on/a/large/disk/hf_cache   # weights are 7-16 GB per model; home quotas are small
+   TORCH_CUDA_INDEX=cu128                   # only if the driver is too old, see below
+   ```
+
+   `uv.lock` pins the PyPI torch, which needs a recent NVIDIA driver. If `nvidia-smi` on a GPU
+   node shows a "CUDA Version" older than that torch's build (on the A100 cluster it was 12.8),
+   set `TORCH_CUDA_INDEX`: `setup_env.sh` then replaces torch and torchvision with that
+   PyTorch index's build (torch 2.11.0 / torchvision 0.26.0 by default). Every job script sets
+   `UV_NO_SYNC=1`, so `uv run` never puts the locked torch back; rerun `setup_env.sh` after
+   pulling a change to `uv.lock`.
+3. Set up and check (logs in `logs/<job>-<id>.out`):
+
+   ```bash
+   sbatch -p <partition> -A <account> scripts/slurm/setup_env.sh   # env + weights + tests
+   sbatch -p <partition> -A <account> scripts/slurm/check_env.sh   # ends in ALL CHECKS PASSED
+   ```
+
+   `setup_env.sh` downloads the weights, so it needs internet; if compute nodes have none, run
+   it on a login node with `bash scripts/slurm/setup_env.sh`.
+4. Run the core grid (each model in turn on one GPU, then `make_report.py` for both subsets):
+
+   ```bash
+   sbatch -p <partition> -A <account> scripts/slurm/run_pilot_qwen.sh                # 47 pilot pairs
+   sbatch -p <partition> -A <account> --time=12:00:00 scripts/slurm/run_full_qwen.sh  # all pairs
+   sbatch -p <partition> -A <account> scripts/slurm/run_full_qwen.sh qwen2_5_vl_7b    # one model
+   ```
+
+   A job that dies or times out can simply be resubmitted: finished items are skipped.
+5. Copy `results/<run_id>/` back with `rsync` (never through git).
+
+For example, on the A100 cluster: `sbatch -p gpu-A100 -A a100 -q a100_qos
+--gres=gpu:A100_80GB:1 <script>` with `TORCH_CUDA_INDEX=cu128`.
+
+**Colab:** `pip install uv`, clone, get the images, `uv sync --extra hf`, then run
+`scripts/run_experiment.py` directly. A T4 has no bfloat16: use a copy of the model config with
+`dtype: float16`, under a new `run_id`.
