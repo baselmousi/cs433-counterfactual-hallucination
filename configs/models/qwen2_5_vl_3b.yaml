@@ -6,10 +6,11 @@ dtype: bfloat16
 device: auto            # mps > cuda > cpu
 supports_logprobs: true
 batch_size: 1
-processor_kwargs:
-  size:                 # in pixels (transformers >= 5.23 replaces min/max_pixels with this)
-    shortest_edge: 3136     # 56 * 56, the model default
-    longest_edge: 802816    # 1024 * 28 * 28: caps visual tokens at ~1024 per image
+processor_kwargs:       # passed to AutoProcessor.from_pretrained (transformers 5.22 keys)
+  min_pixels: 3136      # 56 * 56, the model default
+  max_pixels: 802816    # 1024 * 28 * 28: caps visual tokens at ~1024 per image
+expect_image_processor: # checked after loading: the run fails if these are not in effect
+  size: {shortest_edge: 3136, longest_edge: 802816}
 gen_params:
   temperature: 0        # greedy (do_sample=False)
   max_new_tokens: 16

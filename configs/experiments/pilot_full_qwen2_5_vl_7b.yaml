@@ -1,0 +1,12 @@
+# Core grid on the 47 pilot pairs, one model per run_id (so Slurm jobs never share a run dir).
+# Images capped at ~1024 visual tokens (max_pixels in the model config); the earlier
+# run_id without _px1024 used full resolution. Submitted by scripts/slurm/run_pilot_qwen.sh.
+run_id: pilot_full_qwen2_5_vl_7b_px1024
+dataset: data/final/pairs_pilot.jsonl
+subset: all
+models: [qwen2_5_vl_7b]
+conditions:
+  tf: [tf_v1, tf_v2, tf_v3]
+  blank: [tf_v1]
+  text_only: [tf_v1]
+  fc: [fc_v1]

@@ -17,7 +17,15 @@ PREFIX = "This image shows "
 LOWERCASE_FIRST_WORDS = {
     "A", "An", "The", "Traditional",
     "Dragon's", "Ice", "Shisha", "Tzatziki", "Empanadas", "Ful", "Palak", "Sumo",
+    # Batch 1: common nouns and adjectives
+    "Beef", "Beeswax-coated", "Brass", "Clay", "Colonial", "Dugout", "Henna", "Monochrome",
+    "Painted", "Terraced",
+    # Batch 1: borrowed names of dishes, objects, games and figures (common nouns in English)
+    "Caretos", "Cotechino", "Gorodki", "Gukgung", "Karasumi", "Kimchi", "Kopi", "Lađa",
+    "Mamulengo", "Seswaa", "Shakshuka", "Sjambok-style", "Teh", "Thareed", "Trulli",
 }
+# Kept capitalized on purpose (checked by hand): Eisstockschießen (German noun), Nsibidi
+# (script name), Madhubani (place-derived style), Royal Stewart, Sandwich Harbour, Our Lady.
 
 
 def first_word(desc: str) -> str:
