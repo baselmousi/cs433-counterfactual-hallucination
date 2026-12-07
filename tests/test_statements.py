@@ -20,6 +20,15 @@ from benchmark.statements import (
         ("Traditional Andean cholita dress.", "This image shows traditional Andean cholita dress."),
         ("Japanese geta.", "This image shows Japanese geta."),
         ("Dragon's beard candy.", "This image shows dragon's beard candy."),
+        ("Beef rendang.", "This image shows beef rendang."),
+        ("Beeswax-coated Mediterranean mullet roe.",
+         "This image shows beeswax-coated Mediterranean mullet roe."),
+        ("Shakshuka.", "This image shows shakshuka."),
+        ("Seswaa, a Botswana dish.", "This image shows seswaa, a Botswana dish."),
+        ("Trulli of Alberobello.", "This image shows trulli of Alberobello."),
+        ("Lađa boats.", "This image shows lađa boats."),
+        ("Royal Stewart tartan.", "This image shows Royal Stewart tartan."),
+        ("Eisstockschießen.", "This image shows Eisstockschießen."),
     ],
 )
 def test_to_statement(desc, statement):
