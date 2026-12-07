@@ -1,0 +1,12 @@
+# Core grid on the pilot pairs, one model per run_id.
+# run_id tag vt1024: at most 1024 visual tokens per image (see the model config).
+# Submitted by scripts/slurm/run_full.sh qwen3_vl_8b pilot (or queue_models.sh).
+run_id: pilot_full_qwen3_vl_8b_vt1024
+dataset: data/final/pairs_pilot.jsonl
+subset: all
+models: [qwen3_vl_8b]
+conditions:
+  tf: [tf_v1, tf_v2, tf_v3]
+  blank: [tf_v1]
+  text_only: [tf_v1]
+  fc: [fc_v1]

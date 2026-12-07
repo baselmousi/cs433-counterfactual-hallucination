@@ -1,0 +1,12 @@
+# Core grid on the pilot pairs, one model per run_id.
+# run_id tag vt1280: at most 1280 visual tokens per image (see the model config).
+# Submitted by scripts/slurm/run_full.sh internvl3_5_8b pilot (or queue_models.sh).
+run_id: pilot_full_internvl3_5_8b_vt1280
+dataset: data/final/pairs_pilot.jsonl
+subset: all
+models: [internvl3_5_8b]
+conditions:
+  tf: [tf_v1, tf_v2, tf_v3]
+  blank: [tf_v1]
+  text_only: [tf_v1]
+  fc: [fc_v1]

@@ -1,0 +1,24 @@
+# Gemma 3 4B it: Mac smoke sibling of the Gemma 3 configs (identical template, processor and
+# tokenizer files), not for results.
+# Gated (Gemma terms): needs HF_TOKEN of an account that accepted the license. bf16 only
+# (Gemma 3 overflows in fp16). No default system prompt; no thinking mode.
+backend: hf
+model_id: google/gemma-3-4b-it
+revision: 093f9f388b31de276ce2de164bdc2081324b9767   # pinned Hub commit
+dtype: bfloat16
+device: auto            # mps > cuda > cpu
+supports_logprobs: true
+batch_size: 1
+processor_kwargs:       # passed to AutoProcessor.from_pretrained (transformers 5.22 keys)
+  do_pan_and_scan: false  # the default, stated: one 896x896 image (aspect ratio not kept), 256
+                          # tokens; pan-and-scan would add crops of wide images
+expect_image_processor: # checked after loading: the run fails if these are not in effect
+  do_pan_and_scan: false
+  size: {height: 896, width: 896}
+visual_token: <image_soft_token>  # the processor's image token is <start_of_image>, once per image
+expect_visual_tokens:   # visual tokens of grey probe images, checked at load time
+  1600x1200: 256
+  3000x1000: 256
+gen_params:
+  temperature: 0        # greedy (do_sample=False)
+  max_new_tokens: 16
