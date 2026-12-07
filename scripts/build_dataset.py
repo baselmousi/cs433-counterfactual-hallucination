@@ -7,15 +7,17 @@ Inputs (all under data/):
     raw/adjudication/majority432_adjudication_final.xlsx   final adjudication sheet
     raw/pilot/pairs.jsonl, raw/pilot/annotations.jsonl       pilot pairs and answers
     raw/batch1_label_studio/<Annotator>_*.json               Batch 1 Label Studio exports
-    images/<pair_id>_A.jpg, images/<pair_id>_B.jpg           images (Batch 1 may be missing)
+    raw/batch1_plain_images/index.csv (+ the copies)         where each Batch 1 image came from
+    images/<pair_id>_A.jpg, images/<pair_id>_B.jpg           images sent to the models
 
-Fails loudly, listing every problem, if the sheet is inconsistent or disagrees with the
-Label Studio tasks. Batch 1 records are still written when their images are missing
-(image_source is null); the count is printed. Pilot records are identical to the lines of
-data/final/pairs_pilot.jsonl.
+Rows marked Exclude are dropped (no reason needed). Fails loudly, listing every problem, if
+the sheet is inconsistent, disagrees with the Label Studio tasks, or an included Batch 1 pair
+lacks an image or has one that is not the task's display copy. image_sha256 is the hash of the
+file in data/images/. Pilot records are identical to the lines of data/final/pairs_pilot.jsonl.
 """
 
 import sys
+from collections import Counter
 
 from benchmark import dataset as ds
 from benchmark.statements import capitalized_first_words
@@ -52,6 +54,7 @@ def main():
     n_unan = sum(r["in_unanimous_set"] for r in records)
     n_rat = sum(r["rationale_valid_A"] and r["rationale_valid_B"] for r in records)
     print(f"wrote {n} pairs to {OUT.relative_to(ds.ROOT)}")
+    print(f"  sheet: {ds.SHEET} (sha256 {ds.sha256_file(ds.ROOT / ds.SHEET)[:16]})")
     for s in SETS:
         n_in = sum(r["set"] == s for r in records)
         print(f"  {s}: {n_in} included, {len(by_set[s]) - n_in} excluded")
@@ -60,8 +63,8 @@ def main():
     conflict_sides = sum(bool(r[f"label_conflict_{s}"]) for r in records for s in "AB")
     conflict_pairs = sum(bool(r["label_conflict_A"] or r["label_conflict_B"]) for r in records)
     print(f"  label conflicts: {conflict_sides} images in {conflict_pairs} pairs")
-    missing = [r[f"image_{s}"] for r in records for s in "AB" if r[f"image_source_{s}"] is None]
-    print(f"  missing images: {len(missing)} of {2 * n}")
+    sources = Counter(r[f"image_source_{s}"] for r in records for s in "AB")
+    print(f"  images: {2 * n} ({', '.join(f'{k}: {v}' for k, v in sorted(sources.items()))})")
 
     kept = capitalized_first_words(rec[f"description_{s}"] for rec in records for s in "AB")
     print("\nFirst words kept capitalized (check they are proper nouns or adjectives;")
