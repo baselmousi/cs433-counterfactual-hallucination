@@ -1,0 +1,24 @@
+# InternVL3.5 8B (HF format, final chat model; 17.1 GB bf16): one L40S.
+# No system prompt in the HF chat template, so thinking mode (enabled by their R1 system
+# prompt) stays off.
+backend: hf
+model_id: OpenGVLab/InternVL3_5-8B-HF
+revision: 741a7d03020411e666c6109218ab71e08151ef86   # pinned Hub commit
+dtype: bfloat16
+device: auto            # mps > cuda > cpu
+supports_logprobs: true
+batch_size: 1
+processor_kwargs:       # passed to AutoProcessor.from_pretrained (transformers 5.22 keys)
+  crop_to_patches: true # tile into 448 px tiles (256 tokens each) + a 448 px thumbnail; given
+  max_patches: 4        # explicitly: the processor tiles (up to 12) even when the file says not.
+                        # 4 tiles: 4:3 images get a 2x2 grid + thumbnail = 1280 tokens
+expect_image_processor: # checked after loading: the run fails if these are not in effect
+  crop_to_patches: true
+  max_patches: 4
+  size: {height: 448, width: 448}
+expect_visual_tokens:   # visual tokens of grey probe images, checked at load time
+  1600x1200: 1280
+  3000x1000: 1024
+gen_params:
+  temperature: 0        # greedy (do_sample=False)
+  max_new_tokens: 16

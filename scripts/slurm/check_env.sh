@@ -1,10 +1,13 @@
 #!/bin/bash
-# Check that the cluster environment is ready for real runs. Run it after setup_env.sh.
-#     sbatch scripts/slurm/check_env.sh            (from the repo root)
+# Check that the cluster environment is ready for real runs. Run it after setup_env.sh (and
+# download_models.sh for the models you will run).
+#     sbatch scripts/slurm/check_env.sh [model...]       (from the repo root)
+# Models are configs/models/<model>.yaml names (default: qwen2_5_vl_3b qwen2_5_vl_7b).
 # Checks: GPU + driver, uv, torch sees the GPU (bf16 too) and is the TORCH_CUDA_INDEX build when
-# .env sets one, model
-# weights are cached, dataset files and images are present, tests pass, and an end-to-end
-# smoke run (Qwen 3B, 2 pilot pairs, tf + fc) produces parsed answers.
+# .env sets one, each model is cached at its pinned revision (all weight files present, its
+# processor loads offline and passes the config's image checks), dataset files and images are
+# present, tests pass, and an end-to-end smoke run (the FIRST model, 2 pilot pairs, tf + fc)
+# produces parsed answers. Put a model that fits this GPU first.
 # Output: logs/check_env-<jobid>.out, ending in ALL CHECKS PASSED or FAILED: <names>.
 #
 # Cluster-specific options (partition, account, QOS, GPU type) are NOT set here: pass them to
@@ -15,8 +18,8 @@
 #
 #SBATCH --job-name=check_env
 #SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=4
-#SBATCH --mem=32G
+#SBATCH --cpus-per-task=6
+#SBATCH --mem-per-cpu=5800M
 #SBATCH --time=00:30:00
 #SBATCH --output=logs/%x-%j.out
 
@@ -25,6 +28,10 @@ cd "${SLURM_SUBMIT_DIR:-$(pwd)}" || exit 1
 export PATH="$HOME/.local/bin:$PATH"
 export UV_NO_SYNC=1        # keep the environment setup_env.sh made (and its torch swap, if any)
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
+
+MODELS=(qwen2_5_vl_3b qwen2_5_vl_7b)
+if [ $# -gt 0 ]; then MODELS=("$@"); fi
+SMOKE_MODEL=${MODELS[0]}
 
 failed=()
 section() { echo; echo "=== $1 ==="; }
@@ -38,6 +45,7 @@ echo "host:      $(hostname)"
 echo "job:       ${SLURM_JOB_ID:-none} on ${SLURM_JOB_PARTITION:-?}, gpus ${CUDA_VISIBLE_DEVICES:-unset}"
 echo "repo:      $(pwd) @ $(git rev-parse --short HEAD 2>/dev/null) ($(git branch --show-current 2>/dev/null))"
 echo "HF_HOME:   ${HF_HOME:-unset (~/.cache/huggingface)}"
+echo "models:    ${MODELS[*]} (smoke run: $SMOKE_MODEL)"
 echo "started:   $(date '+%Y-%m-%d %H:%M:%S %Z')"
 
 section "GPU and driver"
@@ -71,20 +79,45 @@ if index:
         sys.exit(1)
 PY
 
-section "model weights (cache only, no download)"
-check weights uv run --extra hf python - <<'PY'
+section "models cached at their pinned revisions (cache only, no download)"
+check weights env HF_HUB_OFFLINE=1 uv run --extra hf python - "${MODELS[@]}" <<'PY'
+import json
+import os
 import sys
+import warnings
+
 import yaml
 from huggingface_hub import snapshot_download
+
+warnings.filterwarnings("ignore")
+from transformers import AutoProcessor  # noqa: E402
+
+from benchmark.backends import hf  # noqa: E402
+
+ALLOW = ["*.safetensors", "*.json", "*.jinja", "*.txt", "*.model", "*.tiktoken"]  # as download_models.sh
 bad = 0
-for name in ["qwen2_5_vl_3b", "qwen2_5_vl_7b"]:
-    cfg = yaml.safe_load(open(f"configs/models/{name}.yaml"))
+for name in sys.argv[1:]:
     try:
-        path = snapshot_download(cfg["model_id"], revision=cfg["revision"], local_files_only=True)
-        print(f"{name}: cached at {path}")
+        cfg = yaml.safe_load(open(f"configs/models/{name}.yaml"))
+        path = snapshot_download(cfg["model_id"], revision=cfg["revision"], local_files_only=True,
+                                 allow_patterns=ALLOW)
+        index = os.path.join(path, "model.safetensors.index.json")
+        shards = (sorted(set(json.load(open(index))["weight_map"].values()))
+                  if os.path.exists(index) else ["model.safetensors"])
+        missing = [s for s in shards if not os.path.exists(os.path.join(path, s))]
+        if missing:
+            raise FileNotFoundError(f"{len(missing)} of {len(shards)} weight files missing")
+        proc = AutoProcessor.from_pretrained(path, **(cfg.get("processor_kwargs") or {}))
+        hf.check_image_processor(proc.image_processor, cfg.get("expect_image_processor"))
+        got = hf.check_visual_tokens(proc, hf.image_token_id(proc, cfg.get("visual_token")),
+                                     cfg.get("expect_visual_tokens"))
+        print(f"{name}: ok, {cfg['revision'][:10]}, {len(shards)} weight files, "
+              f"probe tokens {got}")
     except Exception as e:
-        print(f"{name}: NOT cached ({type(e).__name__}); rerun setup_env.sh"); bad += 1
-sys.exit(bad)
+        print(f"{name}: NOT ready ({type(e).__name__}: {str(e)[:200]}); "
+              f"run download_models.sh {name}")
+        bad += 1
+sys.exit(1 if bad else 0)
 PY
 
 section "dataset and images"
@@ -106,7 +139,7 @@ PY
 section "tests"
 check pytest uv run --extra hf pytest -q
 
-section "smoke run (Qwen 3B, 2 pilot pairs, tf + fc)"
+section "smoke run ($SMOKE_MODEL, 2 pilot pairs, tf + fc)"
 # A fresh run_id per job, so the run is never answered from an earlier job's cache.
 smoke_id="check_env_smoke_${SLURM_JOB_ID:-$$}"
 smoke_cfg="${TMPDIR:-/tmp}/${smoke_id}.yaml"
@@ -115,7 +148,7 @@ run_id: $smoke_id
 dataset: data/final/pairs_pilot.jsonl
 subset: all
 max_pairs: 2
-models: [qwen2_5_vl_3b]
+models: [$SMOKE_MODEL]
 conditions:
   tf: [tf_v1]
   fc: [fc_v1]

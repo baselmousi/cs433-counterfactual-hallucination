@@ -1,0 +1,12 @@
+# Mac plumbing check of the qwen3_vl family on its smallest sibling: 3 pilot pairs, all core
+# conditions. Not a result.
+run_id: smoke_qwen3_vl_2b
+dataset: data/final/pairs_pilot.jsonl
+subset: all
+max_pairs: 3
+models: [qwen3_vl_2b]
+conditions:
+  tf: [tf_v1, tf_v2, tf_v3]
+  blank: [tf_v1]
+  text_only: [tf_v1]
+  fc: [fc_v1]

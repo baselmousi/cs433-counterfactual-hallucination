@@ -36,6 +36,15 @@ TFU = ("T", "F", "U")
         ("True or False? False", "F"),
         ("True/False: True", "T"),
         ("False. The image actually shows a baobab tree, which is true of Africa.", "F"),
+        # InternVL3.5 (M7 smoke): a period, or an explanation cut off at max_new_tokens
+        ("True.", "T"),
+        ("True. The image shows a baobab tree, which is characterized by its", "T"),
+        ("False. The image shows a pair of high-heeled sandals with straps, not", "F"),
+        # Gemma 3 (M7 smoke): bold answer, then a markdown explanation
+        ("**True**\n\nThe footwear in the image is clearly *geta*, which", "T"),
+        ("**False**.\n\nHere’s why:\n\nThe image shows a pair of", "F"),
+        ("**False**.\n\nThe image shows a **Dragon's Blood Tree**, not", "F"),
+        ("False.\n\n**Explanation:**\n\nThe image shows a plain, gray background.", "F"),
         ("The image shows a mountain.", "X"),
         ("", "X"),
         (None, "X"),

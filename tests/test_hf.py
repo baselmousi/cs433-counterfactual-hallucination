@@ -156,6 +156,87 @@ def test_image_token_id():
     assert hf.image_token_id(object()) is None
 
 
+def test_image_token_id_from_config_token():
+    class Tok:
+        unk_token_id = 0
+
+        @staticmethod
+        def convert_tokens_to_ids(t):
+            return {"<image_soft_token>": 262144}.get(t, 0)
+
+    class Proc:
+        image_token_id = 255999  # Gemma 3: <start_of_image>, once per image
+        tokenizer = Tok()
+
+    assert hf.image_token_id(Proc()) == 255999
+    assert hf.image_token_id(Proc(), "<image_soft_token>") == 262144
+    with pytest.raises(ValueError, match="not a token"):
+        hf.image_token_id(Proc(), "<no_such_token>")
+
+
+class FakeProcessor:
+    """apply_chat_template gives one visual token (id 7) per 100 x 100 px of the image."""
+
+    def apply_chat_template(self, messages, **kw):
+        img = messages[0]["content"][0]["image"]
+        n = (img.size[0] // 100) * (img.size[1] // 100)
+        return {"input_ids": torch.tensor([[1] + [7] * n + [2, 3]])}
+
+
+def test_count_and_check_visual_tokens():
+    proc = FakeProcessor()
+    assert hf.count_visual_tokens(proc, 7, (400, 300)) == 12
+    assert hf.check_visual_tokens(proc, 7, {"400x300": 12, "200x200": 4}) == {
+        "400x300": 12, "200x200": 4}
+    assert hf.check_visual_tokens(proc, 7, None) == {}
+    # e.g. InternVL: to_dict() says no tiling, but the processor tiles anyway
+    with pytest.raises(ValueError, match="400x300: expected 1, got 12"):
+        hf.check_visual_tokens(proc, 7, {"400x300": 1})
+    with pytest.raises(ValueError, match="visual_token"):
+        hf.check_visual_tokens(proc, None, {"400x300": 12})
+    with pytest.raises(ValueError, match="width"):
+        hf.check_visual_tokens(proc, 7, {"400*300": 12})
+
+
+def test_effective_generation_config_uses_the_models_merge():
+    class GC:
+        def __init__(self, d):
+            self.d = d
+
+        def to_dict(self):
+            return dict(self.d)
+
+    class Model:
+        defaults = {"do_sample": True, "temperature": 0.7, "top_k": 20, "eos_token_id": [1, 2]}
+
+        def _prepare_generation_config(self, generation_config, **kwargs):
+            assert generation_config is None
+            return GC(self.defaults | kwargs), {}
+
+    eff = hf.effective_generation_config(Model(), hf.GREEDY | {"max_new_tokens": 16})
+    assert set(eff) == set(hf.GENERATION_KEYS)
+    assert eff["do_sample"] is False and eff["temperature"] is None and eff["top_k"] is None
+    assert eff["max_new_tokens"] == 16 and eff["eos_token_id"] == [1, 2]
+    assert hf.effective_generation_config(object(), {}) is None
+
+
+# Configs from before expect_visual_tokens existed (their run_ids are fixed; the Qwen2.5 ones
+# are covered by test_qwen_3b_image_budget_is_applied and expect_image_processor).
+NO_PROBE_OK = {"qwen2_5_vl_3b", "qwen2_5_vl_7b", "smolvlm_256m"}
+
+
+def test_new_model_configs_check_visual_tokens():
+    import yaml
+
+    from benchmark.run import MODELS_DIR
+
+    for path in MODELS_DIR.glob("*.yaml"):
+        cfg = yaml.safe_load(path.read_text())
+        if cfg.get("backend") == "hf" and path.stem not in NO_PROBE_OK:
+            assert cfg.get("expect_visual_tokens"), path.name
+            assert len(cfg["revision"]) == 40, path.name
+
+
 def test_model_configs_with_processor_kwargs_state_what_they_expect():
     """A config that changes the image processor must say what must be in effect, so a
     transformers version that silently ignores a key fails at load time."""
@@ -203,6 +284,38 @@ def test_qwen_3b_image_budget_is_applied():
 
 
 
+def _probed_configs():
+    import yaml
+
+    from benchmark.run import MODELS_DIR
+
+    return sorted(p.stem for p in MODELS_DIR.glob("*.yaml")
+                  if yaml.safe_load(p.read_text()).get("expect_visual_tokens"))
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(os.environ.get("RUN_SLOW") != "1", reason="set RUN_SLOW=1 to load a model")
+@pytest.mark.parametrize("name", _probed_configs())
+def test_image_budget_from_cached_processor(name):
+    """Each config's image settings are in effect, by to_dict() and by probe-image token counts
+    (processor files only: skipped unless they are in the local Hugging Face cache)."""
+    from transformers import AutoProcessor
+
+    from benchmark.run import load_model_config
+
+    cfg = load_model_config(name)
+    try:
+        proc = AutoProcessor.from_pretrained(cfg["model_id"], revision=cfg["revision"],
+                                             local_files_only=True,
+                                             **(cfg.get("processor_kwargs") or {}))
+    except OSError:
+        pytest.skip(f"{cfg['model_id']} @ {cfg['revision'][:10]} is not cached")
+    hf.check_image_processor(proc.image_processor, cfg.get("expect_image_processor"))
+    tid = hf.image_token_id(proc, cfg.get("visual_token"))
+    assert hf.check_visual_tokens(proc, tid, cfg["expect_visual_tokens"]) == \
+        cfg["expect_visual_tokens"]
+
+
 @pytest.mark.slow
 @pytest.mark.skipif(os.environ.get("RUN_SLOW") != "1", reason="set RUN_SLOW=1 to load a model")
 def test_smolvlm_end_to_end(tmp_path):
@@ -225,3 +338,6 @@ def test_smolvlm_end_to_end(tmp_path):
     assert "True" in v["answer_token_ids"]
     assert v["example_prompts"]["tf"]["item_id"] == "tf|tf_v1|p-1|AA"
     assert "Is it true?" in v["example_prompts"]["tf"]["prompt"]
+    eff = v["generation_config"]["effective"]
+    assert eff["do_sample"] is False and eff["repetition_penalty"] == 1.0
+    assert eff["max_new_tokens"] == cfg["gen_params"]["max_new_tokens"]

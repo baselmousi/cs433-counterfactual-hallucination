@@ -6,7 +6,9 @@ blank item gets a grey image (GREY) the size of its meta["blank_like"] image; te
 get no image.
 
 Decoding is greedy (do_sample=False, repetition_penalty=1.0, the model's sampling defaults
-cleared) for gen_params["max_new_tokens"] tokens, after torch.manual_seed(0).
+cleared) for gen_params["max_new_tokens"] tokens, after torch.manual_seed(0). The generation
+config generate() actually uses (the model's generation_config.json merged with these
+overrides, by generate's own merge function) is saved in runs.jsonl.
 
 Log-probs (when supports_logprobs, tf-style items only): from the raw logits at the first
 generated position, log_softmax over the vocabulary, then for each answer word the logsumexp
@@ -18,6 +20,16 @@ transformers version honours varies (5.22 ignores Qwen's `size` and needs min_pi
 max_pixels). So a model config may give `expect_image_processor`: settings the loaded image
 processor must have (compared with image_processor.to_dict(); for a dict, only the keys given).
 Loading fails if they differ. The settings in effect are saved in runs.jsonl either way.
+Because to_dict() can disagree with what the processor does (InternVL's processor tiles by
+default while to_dict() says crop_to_patches=False), a config may also give
+`expect_visual_tokens`: {"<W>x<H>": n}, the number of visual tokens a grey W x H image must get.
+The processor encodes such a probe image at load time and loading fails on a mismatch.
+
+Visual tokens are counted as the processor's image token, or as the token named by the config's
+`visual_token` when that token is not the one repeated per image (Gemma 3: the processor's image
+token is <start_of_image>, once per image; the 256 visual tokens are <image_soft_token>).
+
+On CUDA the weights are loaded straight onto the GPU (device_map), so a job needs little CPU RAM.
 
 Per item, the output also has n_input_tokens (prompt length) and n_visual_tokens (image
 placeholder tokens in the prompt). versions() also holds the chat-templated prompt of the first
@@ -27,6 +39,7 @@ item of each condition (`example_prompts`).
 from __future__ import annotations
 
 import os
+import re
 import time
 import warnings
 from importlib.metadata import PackageNotFoundError, version
@@ -42,9 +55,17 @@ from benchmark.items import BLANK, Item
 ROOT = Path(__file__).resolve().parents[3]
 GREY = (128, 128, 128)
 ANSWER_WORDS = ("True", "False")
+# generate() overrides: greedy, the model's sampling defaults cleared
+GREEDY = {"do_sample": False, "temperature": None, "top_p": None, "top_k": None,
+          "repetition_penalty": 1.0}
+# effective generation-config keys saved in runs.jsonl
+GENERATION_KEYS = ("do_sample", "temperature", "top_p", "top_k", "min_p", "typical_p",
+                   "repetition_penalty", "no_repeat_ngram_size", "num_beams", "max_new_tokens",
+                   "eos_token_id", "pad_token_id", "bos_token_id", "cache_implementation")
 # image_processor.to_dict() keys saved in runs.jsonl (when present)
 IMAGE_SETTINGS = ("size", "min_pixels", "max_pixels", "max_image_size", "patch_size",
-                  "merge_size", "do_resize", "do_image_splitting")
+                  "merge_size", "do_resize", "do_image_splitting", "crop_to_patches",
+                  "min_patches", "max_patches", "do_pan_and_scan")
 _DTYPES = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
 
 
@@ -139,12 +160,65 @@ def check_image_processor(image_processor: Any, expected: dict[str, Any] | None)
                          + "; ".join(bad))
 
 
-def image_token_id(processor: Any) -> int | None:
-    """Id of the image placeholder token the processor expands per image, if it has one."""
+def image_token_id(processor: Any, token: str | None = None) -> int | None:
+    """Id of the token counted as a visual token: `token` (a model config's visual_token) if
+    given, else the image placeholder token the processor expands per image, if it has one."""
+    if token is not None:
+        tok = processor.tokenizer
+        tid = tok.convert_tokens_to_ids(token)
+        if tid is None or tid == tok.unk_token_id:
+            raise ValueError(f"visual_token {token!r} is not a token of this tokenizer")
+        return tid
     tid = getattr(processor, "image_token_id", None)
     if tid is None and getattr(processor, "image_token", None) is not None:
         tid = processor.tokenizer.convert_tokens_to_ids(processor.image_token)
     return tid
+
+
+def _probe_size(key: str) -> tuple[int, int]:
+    m = re.fullmatch(r"(\d+)x(\d+)", str(key))
+    if not m:
+        raise ValueError(f"expect_visual_tokens keys are '<width>x<height>', got {key!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def count_visual_tokens(processor: Any, token_id: int, size: tuple[int, int]) -> int:
+    """Visual tokens the processor gives a grey image of `size` (W, H) in a one-turn chat."""
+    messages = [{"role": "user", "content": [
+        {"type": "image", "image": Image.new("RGB", size, GREY)},
+        {"type": "text", "text": "Describe the image."}]}]
+    enc = processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=True,
+                                        return_dict=True, return_tensors="pt")
+    return int((enc["input_ids"][0] == token_id).sum())
+
+
+def check_visual_tokens(processor: Any, token_id: int | None,
+                        expected: dict[str, int] | None) -> dict[str, int]:
+    """Raise unless grey probe images get the expected numbers of visual tokens; returns the
+    counts ({} when nothing is expected)."""
+    if not expected:
+        return {}
+    if token_id is None:
+        raise ValueError("expect_visual_tokens is set but no visual token is known; set "
+                         "visual_token in the model config")
+    got = {key: count_visual_tokens(processor, token_id, _probe_size(key)) for key in expected}
+    bad = [f"{k}: expected {expected[k]}, got {got[k]}" for k in expected if got[k] != expected[k]]
+    if bad:
+        raise ValueError("visual tokens per probe image differ from expect_visual_tokens (check "
+                         "which processor_kwargs this transformers version honours): "
+                         + "; ".join(bad))
+    return got
+
+
+def effective_generation_config(model: Any, overrides: dict[str, Any]) -> dict[str, Any] | None:
+    """The generation settings generate(**overrides) uses: the model's generation_config merged
+    with the overrides by generate's own merge function (GENERATION_KEYS only)."""
+    prepare = getattr(model, "_prepare_generation_config", None)
+    if prepare is None:
+        return None
+    gc, _ = prepare(None, **overrides)
+    d = gc.to_dict()
+    return {k: d.get(k) for k in GENERATION_KEYS}
 
 
 def answer_logprob(logprobs: torch.Tensor, ids: list[int]) -> float:
@@ -174,11 +248,17 @@ class HFBackend(Backend):
             self.model_id, revision=revision, **(cfg.get("processor_kwargs") or {}))
         self.image_processor = getattr(self.processor, "image_processor", None)
         check_image_processor(self.image_processor, cfg.get("expect_image_processor"))
-        self.model = AutoModelForImageTextToText.from_pretrained(
-            self.model_id, revision=revision, dtype=torch_dtype(self.dtype_name),
-        ).to(self.device).eval()
+        self.image_token_id = image_token_id(self.processor, cfg.get("visual_token"))
+        self.probe_visual_tokens = check_visual_tokens(
+            self.processor, self.image_token_id, cfg.get("expect_visual_tokens"))
+        dtype = torch_dtype(self.dtype_name)
+        if self.device == "cuda":  # straight onto the GPU: no CPU copy of the weights
+            self.model = AutoModelForImageTextToText.from_pretrained(
+                self.model_id, revision=revision, dtype=dtype, device_map="cuda").eval()
+        else:
+            self.model = AutoModelForImageTextToText.from_pretrained(
+                self.model_id, revision=revision, dtype=dtype).to(self.device).eval()
         self.tokenizer = self.processor.tokenizer
-        self.image_token_id = image_token_id(self.processor)
         self.token_ids = answer_token_ids(self.tokenizer) if self.supports_logprobs else None
         self.example_prompts: dict[str, dict[str, str]] = {}
 
@@ -193,6 +273,12 @@ class HFBackend(Backend):
             "torch_cuda": torch.version.cuda,
             "dtype": self.dtype_name,
             "image_processor": image_settings(self.image_processor),
+            "probe_visual_tokens": self.probe_visual_tokens,
+            "generation_config": {
+                "model_defaults": self.model.generation_config.to_diff_dict(),
+                "effective": effective_generation_config(self.model, self._generate_kwargs(
+                    self.cfg.get("gen_params") or {})),
+            },
             "example_prompts": self.example_prompts,
         }
         if self.token_ids:
@@ -220,18 +306,17 @@ class HFBackend(Backend):
         )
         return inputs.to(self.device)
 
+    @staticmethod
+    def _generate_kwargs(gen_params: dict[str, Any]) -> dict[str, Any]:
+        return GREEDY | {"max_new_tokens": int(gen_params.get("max_new_tokens", 16))}
+
     def _generate_one(self, item: Item, gen_params: dict[str, Any]) -> dict[str, Any]:
         inputs = self._encode(item)
         start = time.perf_counter()
         with torch.inference_mode():
             out = self.model.generate(
                 **inputs,
-                do_sample=False,
-                temperature=None,
-                top_p=None,
-                top_k=None,
-                repetition_penalty=1.0,
-                max_new_tokens=int(gen_params.get("max_new_tokens", 16)),
+                **self._generate_kwargs(gen_params),
                 output_logits=True,
                 return_dict_in_generate=True,
             )

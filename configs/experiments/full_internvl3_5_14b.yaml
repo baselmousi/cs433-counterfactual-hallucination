@@ -1,0 +1,12 @@
+# Core grid on the full dataset (pilot + Batch 1), one model per run_id.
+# run_id tag vt1280: at most 1280 visual tokens per image (see the model config).
+# Submitted by scripts/slurm/run_full.sh internvl3_5_14b full (or queue_models.sh).
+run_id: full_internvl3_5_14b_vt1280
+dataset: data/final/pairs.jsonl
+subset: all
+models: [internvl3_5_14b]
+conditions:
+  tf: [tf_v1, tf_v2, tf_v3]
+  blank: [tf_v1]
+  text_only: [tf_v1]
+  fc: [fc_v1]

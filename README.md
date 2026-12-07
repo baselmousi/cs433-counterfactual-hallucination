@@ -135,7 +135,8 @@ partition, account and QOS to `sbatch` (list yours with `sinfo -s` and
 2. Create `.env` at the repo root (gitignored):
 
    ```bash
-   HF_HOME=/path/on/a/large/disk/hf_cache   # weights are 7-16 GB per model; home quotas are small
+   HF_HOME=/path/on/a/large/disk/hf_cache   # weights are 4-67 GB per model; home quotas are small
+   HF_TOKEN=<read token>                    # only for gated models (Gemma); never printed
    TORCH_CUDA_INDEX=cu128                   # only if the driver is too old, see below
    ```
 
@@ -164,6 +165,48 @@ partition, account and QOS to `sbatch` (list yours with `sinfo -s` and
 
    A job that dies or times out can simply be resubmitted: finished items are skipped.
 5. Copy `results/<run_id>/` back with `rsync` (never through git).
+
+### More models: one job per model
+
+`configs/models/` has one config per model (pinned revision, image settings and the load-time
+checks), and `configs/experiments/{pilot_full,full}_<model>.yaml` the same core grid as Qwen2.5.
+Each model runs as its own job on its own GPU:
+
+| model | weights (bf16) | one GPU of | visual tokens per image | run_id tag |
+|---|---|---|---|---|
+| `qwen3_vl_4b`, `qwen3_vl_8b` | 9, 18 GB | Kuma L40S | at most 1024, the Qwen2.5 cap (small images: ~20% fewer than Qwen2.5) | `vt1024` |
+| `qwen3_vl_32b`, `qwen3_vl_30b_a3b` (MoE) | 67, 62 GB | A100 80GB | at most 1024 | `vt1024` |
+| `qwen2_5_vl_32b` | 67 GB | A100 80GB | at most 1024 | `vt1024` |
+| `internvl3_5_8b`, `internvl3_5_14b` | 17, 30 GB | Kuma L40S | 1280: 2x2 tiles of 448 px + thumbnail | `vt1280` |
+| `gemma3_12b` | 24 GB | Kuma L40S | 256: one 896x896 image | `vt256` |
+| `gemma3_27b` | 55 GB | A100 80GB | 256 | `vt256` |
+
+(`px1024` in the Qwen2.5-VL-3B/7B run ids means the same as `vt1024`.) The chat templates are
+used as the models ship them: only Qwen2.5-VL adds a system prompt ("You are a helpful
+assistant."); none of these models runs in a thinking mode. Gemma is gated: accept its license
+on Hugging Face and put `HF_TOKEN=<read token>` in `.env` (scripts never print it).
+
+```bash
+# 1. weights at the pinned revisions (no GPU; on Kuma use the login node if CPU-only jobs are refused)
+sbatch -p <partition> scripts/slurm/download_models.sh qwen3_vl_4b qwen3_vl_8b
+# 2. each model cached, processor checks pass, smoke run with the first model
+sbatch -p <partition> scripts/slurm/check_env.sh qwen3_vl_4b qwen3_vl_8b
+# 3. one job per model, resources from the table in queue_models.sh (prints the job ids)
+bash scripts/slurm/queue_models.sh kuma --split pilot qwen3_vl_4b qwen3_vl_8b
+bash scripts/slurm/queue_models.sh kuma --split full --after <jobid> qwen3_vl_8b
+```
+
+`queue_models.sh` knows two clusters: `kuma` (`-p l40s`, memory as `--mem-per-cpu=5800M`) and
+`qcri` (`-p gpu-A100 -A a100 -q a100_qos --gres=gpu:A100_80GB:1`, `--mem`); add account or
+QOS with `KUMA_SBATCH_ARGS` / `QCRI_SBATCH_ARGS` in `.env`. It refuses a model that does not
+fit one GPU of that cluster. One model by hand: `sbatch <options> scripts/slurm/run_full.sh
+<model> pilot|full` (pass a memory option: the script sets none).
+
+Every model config states its image settings and checks them when it loads: the run stops if
+the processor's settings differ from `expect_image_processor`, or if grey probe images do not
+get the number of visual tokens in `expect_visual_tokens`. `runs.jsonl` records, per model,
+the image settings, the probe counts, the model's own generation defaults and the effective
+(greedy) generation config.
 
 For example, on the A100 cluster: `sbatch -p gpu-A100 -A a100 -q a100_qos
 --gres=gpu:A100_80GB:1 <script>` with `TORCH_CUDA_INDEX=cu128`.
