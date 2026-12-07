@@ -236,3 +236,7 @@ results/*
 
 # macOS
 .DS_Store
+
+# Slurm job logs (the folder must exist for sbatch --output)
+logs/*
+!logs/.gitkeep
