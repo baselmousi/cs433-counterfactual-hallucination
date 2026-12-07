@@ -1,6 +1,6 @@
 # First real run: Qwen2.5-VL-3B on the pilot pairs, tf with tf_v1.
 # Try a few pairs first with: scripts/run_experiment.py <this file> --max-pairs 10
-run_id: pilot_qwen3b
+run_id: pilot_qwen3b_px1024   # pilot_qwen3b (M5) used full-resolution images
 dataset: data/final/pairs_pilot.jsonl
 subset: all
 models: [qwen2_5_vl_3b]

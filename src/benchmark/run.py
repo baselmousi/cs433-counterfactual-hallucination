@@ -7,6 +7,7 @@ and condition -> prompt ids. Everything lands in results/<run_id>/:
     plan.jsonl     the grid of the latest invocation: model_id, cache_key, item fields, gold,
                    in_unanimous_set (the report reads this, so it needs no data files)
     runs.jsonl     one line per invocation: resolved config, library versions, model revisions,
+                   backend provenance (backend.versions(), taken after the model's calls),
                    git commit, timestamps, counts of cached / new / errored calls
 
 Resumable: an item whose cache_key already has a non-error result is skipped. Every image is
@@ -29,7 +30,7 @@ from typing import Any
 import yaml
 
 from benchmark.backends import get_backend
-from benchmark.backends.base import OUTPUT_FIELDS, Backend
+from benchmark.backends.base import OPTIONAL_FIELDS, OUTPUT_FIELDS, Backend
 from benchmark.dataset import load_pairs
 from benchmark.items import BLANK, CONDITIONS, Item, build_items, load_prompt
 from benchmark.parse import parse
@@ -217,6 +218,7 @@ def _record(run_id: str, key: str, item: Item, model_cfg: dict, gen_params: dict
         "logprob_true": out["logprob_true"],
         "logprob_false": out["logprob_false"],
         "latency_s": out["latency_s"],
+        **{k: out.get(k) for k in OPTIONAL_FIELDS},
         "timestamp": _now(),
         "error": out["error"],
     }
@@ -287,6 +289,8 @@ def run_experiment(
                             done.add(key)
                         else:
                             c["errors"] += 1
+            # again after the calls: backends may add what they saw (e.g. example prompts)
+            backend_versions[m["model_id"]] = backend.versions()
         status = "ok"
     finally:
         _append_jsonl(run_dir / "runs.jsonl", {

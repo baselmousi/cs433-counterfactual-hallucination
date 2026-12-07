@@ -10,7 +10,7 @@ from benchmark.items import BLANK, Item
 
 RESULT_FIELDS = ["run_id", "cache_key", "item_id", "model_id", "backend", "gen_params",
                  "raw_output", "parsed", "logprob_true", "logprob_false", "latency_s",
-                 "timestamp", "error"]
+                 "n_input_tokens", "n_visual_tokens", "timestamp", "error"]
 MOCKS = ["mock_always_true", "mock_always_false", "mock_random", "mock_gold"]
 
 
@@ -42,6 +42,38 @@ def test_run_writes_results_and_provenance(data_root, make_experiment):
     assert prov["config"]["models"]["mock_gold"]["model_id"] == "mock/gold"
     assert "python" in prov["versions"] and "pandas" in prov["versions"]
     assert prov["counts"]["mock/gold"] == {"items": 30, "cached": 0, "new": 30, "errors": 0}
+
+
+def test_optional_fields_and_versions_after_the_calls(data_root, make_experiment):
+    """Token counts from the backend land in results; versions() is taken again after the
+    calls, so what the backend saw while running (e.g. example prompts) is in runs.jsonl."""
+
+    def factory(model_cfg):
+        backend = get_backend(model_cfg)
+        real = backend.generate
+        seen = []
+        backend.versions = lambda: {"items_seen": len(seen)}
+
+        def generate(items, gen_params):
+            seen.extend(items)
+            return [o | {"n_input_tokens": 7, "n_visual_tokens": 3}
+                    for o in real(items, gen_params)]
+
+        backend.generate = generate
+        return backend
+
+    go(make_experiment(["mock_gold"]), data_root, backend_factory=factory)
+    run_dir = data_root / "results/test_run"
+    results = read_jsonl(run_dir / "results.jsonl")
+    assert {(r["n_input_tokens"], r["n_visual_tokens"]) for r in results} == {(7, 3)}
+    (prov,) = read_jsonl(run_dir / "runs.jsonl")
+    assert prov["versions"]["backends"]["mock/gold"] == {"items_seen": 30}
+
+
+def test_mock_results_have_no_token_counts(data_root, make_experiment):
+    go(make_experiment(["mock_gold"]), data_root)
+    results = read_jsonl(data_root / "results/test_run/results.jsonl")
+    assert all(r["n_input_tokens"] is None and r["n_visual_tokens"] is None for r in results)
 
 
 def test_rerun_makes_no_new_calls(data_root, make_experiment):
