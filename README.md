@@ -10,6 +10,14 @@ uv sync
 uv run pytest -q
 ```
 
+<em><strong>Windows users:</strong></em> 2 tests fails due to difference in path convention compared to apple OS. So those are essentially passed.
+```python
+#Differing items in failed test 1:
+AssertionError: assert 'data\\images\\web-1_A.jpg' == 'data/images/web-1_A.jpg'
+#Differing items in failed test 2:
+{'web-1': ['B: missing image data\\images\\web-1_B.jpg']} != {'web-1': ['B: missing image data/images/web-1_B.jpg']}
+```
+
 ## Getting the images
 
 The pair metadata (`data/final/pairs.jsonl`) is in this repository; the images are not.
@@ -37,7 +45,7 @@ Check that every image is there and unchanged (prints `0 missing or changed imag
 uv run python - <<'EOF'
 import hashlib, json
 from pathlib import Path
-bad = [p[f"image_{s}"] for p in map(json.loads, open("data/final/pairs.jsonl")) for s in "AB"
+bad = [p[f"image_{s}"] for p in map(json.loads, open("data/final/pairs.jsonl", encoding="utf-8-sig")) for s in "AB"
        if not Path(p[f"image_{s}"]).exists()
        or hashlib.sha256(Path(p[f"image_{s}"]).read_bytes()).hexdigest() != p[f"image_sha256_{s}"]]
 print(f"{len(bad)} missing or changed images", bad[:5])

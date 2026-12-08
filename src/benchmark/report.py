@@ -32,7 +32,7 @@ COLUMNS = ["model_id", "condition", "prompt_id", "subset", "status", "metric", "
 
 
 def _read_jsonl(path: Path) -> list[dict]:
-    with path.open() as f:
+    with path.open("r", encoding="utf-8-sig") as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
