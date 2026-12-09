@@ -1,0 +1,27 @@
+# CPU plumbing test of the white-box pipeline with a tiny VLM. NOT a scientific result:
+# SmolVLM-256M only validates loading, hooks, gradients, AtP, patching, outputs and figures.
+# Image splitting is turned off here (the Step 2 smolvlm_256m config keeps the default tiling):
+# one 512x512 squashed image -> 64 visual tokens on an 8x8 grid, aligned across images.
+run_id: smoke_smolvlm_cpu
+model: smolvlm_256m                # configs/models/<name>.yaml (the Step 2 model config)
+model_overrides:
+  device: cpu
+  dtype: float32
+  processor_kwargs: {do_image_splitting: false}
+  expect_image_processor: {do_image_splitting: false, max_image_size: {longest_edge: 512}}
+  expect_visual_tokens: {1600x1200: 64, 3000x1000: 64}
+dataset: data/final/pairs_pilot.jsonl
+prompt_id: tf_v1
+selection:
+  mode: manual
+  examples:
+    - {pair_id: v4-30, direction: A}     # Japanese tamagoyaki vs French omelette
+    - {pair_id: v4-30, direction: B}
+    - {pair_id: v4-69, direction: A}     # Catholic rosary vs Islamic tasbih
+analysis:
+  min_delta: 0.5                   # lower than the GPU configs (1.0) so the tiny model exercises recovery
+  save_activations: true
+  check_generate: true
+  figures: true
+  patching: {n_top_single: 5, n_negative_single: 2, group_sizes: [4, 8, 16],
+             n_random_single: 5, n_low_single: 3, seed: 0}

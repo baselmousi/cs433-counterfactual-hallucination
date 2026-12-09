@@ -24,6 +24,10 @@ hf = [
     "torchvision>=0.29.0",
     "transformers>=5.22.2",
 ]
+# Step 3 white-box figures (src/interpretability): uv sync --extra hf --extra whitebox
+whitebox = [
+    "matplotlib>=3.9",
+]
 
 [dependency-groups]
 dev = ["pytest", "ruff"]
@@ -33,7 +37,7 @@ requires = ["uv_build>=0.9,<0.14"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = "benchmark"
+module-name = ["benchmark", "interpretability"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

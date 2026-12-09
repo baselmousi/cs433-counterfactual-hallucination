@@ -1,0 +1,28 @@
+# Step 3 on Gemma 3 12B with a hand-picked subset: the fallback while Step 2 has not been run
+# (and a first GPU check of the pipeline). Pilot pairs accepted unanimously with validated
+# rationales on both sides; both description directions of each pair. Selection is NOT based
+# on model behaviour: categories stay "unknown" unless step2_run exists.
+run_id: gemma3_12b_manual_v1
+model: gemma3_12b                  # same config as the Step 2 run full_gemma3_12b_vt256
+model_overrides: {}                # bf16 on cuda, exactly as in Step 2
+dataset: data/final/pairs.jsonl
+prompt_id: tf_v1
+selection:
+  mode: manual
+  step2_run: results/full_gemma3_12b_vt256   # used for categories if it exists, else ignored
+  examples:
+    - {pair_id: v4-30, direction: A}
+    - {pair_id: v4-30, direction: B}
+    - {pair_id: v4-20, direction: A}
+    - {pair_id: v4-20, direction: B}
+    - {pair_id: v4-69, direction: A}
+    - {pair_id: v4-69, direction: B}
+    - {pair_id: v4-93, direction: A}
+    - {pair_id: v4-93, direction: B}
+analysis:
+  min_delta: 1.0                   # |m_clean - m_corr| below this: recovery is NaN, flagged
+  save_activations: true           # fp16 V_clean / V_corr + fp32 grad, ~4 MB per example
+  check_generate: true             # compare with the Step 2 scoring path (generate)
+  figures: true
+  patching: {n_top_single: 5, n_negative_single: 2, group_sizes: [5, 10, 25],
+             n_random_single: 5, n_low_single: 3, seed: 0}

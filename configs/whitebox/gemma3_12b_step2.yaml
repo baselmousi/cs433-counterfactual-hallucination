@@ -1,0 +1,24 @@
+# Step 3 on Gemma 3 12B, examples chosen from the Step 2 results of the same model.
+# Needs results/full_gemma3_12b_vt256/ (scripts/slurm/run_full.sh gemma3_12b full); for the
+# pilot run use step2_run: results/pilot_full_gemma3_12b_vt256 and dataset pairs_pilot.jsonl.
+# Increase per_category to analyse more examples (each costs ~25 forwards + 1 backward).
+run_id: gemma3_12b_step2_v1
+model: gemma3_12b
+model_overrides: {}
+dataset: data/final/pairs.jsonl
+prompt_id: tf_v1                   # the tf prompt whose Step 2 answers define the categories
+selection:
+  mode: step2
+  step2_run: results/full_gemma3_12b_vt256
+  per_category: {correct: 8, false_accept: 8, false_reject: 4}
+  require_rationale_valid: true    # the description's rationale validated by annotators
+  prefer_unanimous: true           # unanimous pairs first within each category
+  one_direction_per_pair: false
+  seed: 0
+analysis:
+  min_delta: 1.0
+  save_activations: true
+  check_generate: true
+  figures: true
+  patching: {n_top_single: 5, n_negative_single: 2, group_sizes: [5, 10, 25],
+             n_random_single: 5, n_low_single: 3, seed: 0}
