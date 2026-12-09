@@ -19,6 +19,7 @@ build = [
 ]
 # transformers backend (Mac MPS and server GPU): uv sync --extra hf
 hf = [
+    "accelerate>=1.16.0",
     "pillow>=13.0.0",
     "torch>=2.14.0",
     "torchvision>=0.29.0",
