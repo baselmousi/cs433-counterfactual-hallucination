@@ -96,6 +96,63 @@ def test_pick_device():
     assert hf.pick_device("auto") in {"mps", "cuda", "cpu"}
 
 
+def test_device_map_defaults_to_one_gpu():
+    assert hf.resolve_device_map("cuda", None) == "cuda"
+    assert hf.resolve_device_map("cuda", "cuda") == "cuda"
+
+
+def test_device_map_auto_splits_on_cuda():
+    assert hf.resolve_device_map("cuda", "auto") == "auto"
+
+
+def test_device_map_off_cuda_moves_the_model_instead():
+    assert hf.resolve_device_map("mps", None) is None
+    assert hf.resolve_device_map("cpu", "cuda") is None
+
+
+def test_device_map_auto_off_cuda_is_refused():
+    with pytest.raises(ValueError, match="needs CUDA"):
+        hf.resolve_device_map("mps", "auto")
+
+
+def test_device_map_unknown_value_is_refused():
+    with pytest.raises(ValueError, match="device_map must be one of"):
+        hf.resolve_device_map("cuda", "balanced_low_0")
+
+
+def test_check_on_gpu_accepts_gpu_placements():
+    hf.check_on_gpu(None)
+    hf.check_on_gpu({"": 0})
+    hf.check_on_gpu({"model.visual": 0, "model.language_model.layers.40": 1, "lm_head": "cuda:1"})
+
+
+def test_check_on_gpu_refuses_offloaded_modules():
+    with pytest.raises(RuntimeError, match="2 module"):
+        hf.check_on_gpu({"model.visual": 0, "model.layers.63": "cpu", "lm_head": "disk"})
+
+
+def test_device_summary_counts_modules_per_device():
+    assert hf.device_summary(None) is None
+    assert hf.device_summary({"a": 0, "b": 0, "c": 1, "d": "cuda:1"}) == {"0": 2, "1": 1,
+                                                                         "cuda:1": 1}
+
+
+def test_model_configs_device_map_values():
+    """device_map, when a config sets it, is one hf accepts; the models that do not fit one L40S
+    split over GPUs."""
+    import yaml
+
+    from benchmark.run import MODELS_DIR
+
+    for path in MODELS_DIR.glob("*.yaml"):
+        cfg = yaml.safe_load(path.read_text())
+        if "device_map" in cfg:
+            assert hf.resolve_device_map("cuda", cfg["device_map"]), path.name
+    for name in ("qwen2_5_vl_32b", "qwen3_vl_32b", "qwen3_vl_30b_a3b"):
+        cfg = yaml.safe_load((MODELS_DIR / f"{name}.yaml").read_text())
+        assert cfg.get("device_map") == "auto", name
+
+
 def test_dtype_names():
     assert hf.torch_dtype("bfloat16") is torch.bfloat16
     assert hf.torch_dtype("float16") is torch.float16

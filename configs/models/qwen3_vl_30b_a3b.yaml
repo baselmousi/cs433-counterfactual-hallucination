@@ -1,10 +1,12 @@
-# Qwen3-VL 30B-A3B Instruct (MoE, 128 experts, 8 active; 62.1 GB bf16): one A100 80GB.
+# Qwen3-VL 30B-A3B Instruct (MoE, 128 experts, 8 active; 62.1 GB bf16): one 80 GB GPU
+# (A100 / H100), or two L40S (46 GB each) with device_map: auto.
 # No default system prompt in the chat template (unlike Qwen2.5-VL); no thinking mode.
 backend: hf
 model_id: Qwen/Qwen3-VL-30B-A3B-Instruct
 revision: 9c4b90e1e4ba969fd3b5378b57d966d725f1b86c   # pinned Hub commit
 dtype: bfloat16
 device: auto            # mps > cuda > cpu
+device_map: auto        # CUDA: split the layers over every visible GPU (one GPU if only one)
 supports_logprobs: true
 batch_size: 1
 processor_kwargs:       # passed to AutoProcessor.from_pretrained (transformers 5.22 keys)
