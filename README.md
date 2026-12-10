@@ -204,6 +204,18 @@ fit that cluster, and asks for as many GPUs as the model's row says (`kuma:2` = 
 <options> scripts/slurm/run_full.sh <model> pilot|full` (pass a memory option: the script sets
 none, and `--gres=gpu:2` for a 32B model on Kuma).
 
+**tf_v0 with 512 tokens.** tf_v0 (`<statement> True or False?`) does not ask for a one-word
+answer, so most models explain first and 16 new tokens cut many verdicts off. It is rerun alone
+with up to 512 tokens (`configs/experiments/tf_v0_512_<model>.yaml`, which set `gen_params:
+{max_new_tokens: 512}`; an experiment config may override only `max_new_tokens`, and the value
+is part of the cache key). Decoding is greedy, so the first 16 tokens equal the `full_*` run's.
+Analysis takes tf_v0 from these runs and every other prompt from `full_*`. Other splits than
+pilot and full take the full time column unless `--time` is given:
+
+```bash
+bash scripts/slurm/queue_models.sh kuma --split tf_v0_512 --time 08:00:00 qwen2_5_vl_3b gemma3_12b
+```
+
 **Models split over two GPUs.** A model config with `device_map: auto` (the three 32B Qwen
 configs) has its layers spread over every GPU the job can see, by `accelerate` (in the `hf`
 extra; rerun `setup_env.sh` after pulling this change). With one 80 GB GPU it all lands on that

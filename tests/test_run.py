@@ -257,3 +257,59 @@ def test_max_pairs_in_config(data_root, make_experiment):
     assert go(cfg, data_root)["counts"]["mock/gold"]["items"] == 10
     with pytest.raises(ValueError, match="max_pairs"):
         go(cfg, data_root, max_pairs=0)
+
+
+def _with(cfg, **extra):
+    import yaml
+
+    cfg.write_text(yaml.safe_dump(yaml.safe_load(cfg.read_text()) | extra))
+    return cfg
+
+
+def test_experiment_gen_params_override(data_root, make_experiment):
+    """An experiment's gen_params (only max_new_tokens) override each model's own; the rest of
+    the model's gen_params is kept, the backend gets the result and the cache keys change."""
+    seen = []
+
+    def factory(model_cfg):
+        backend = get_backend(model_cfg)
+        real = backend.generate
+
+        def generate(items, gen_params):
+            seen.append(dict(gen_params))
+            return real(items, gen_params)
+
+        backend.generate = generate
+        return backend
+
+    cfg = make_experiment(["mock_gold"], conditions={"tf": ["tf_v1"]})
+    go(cfg, data_root)
+    short = read_jsonl(data_root / "results/test_run/results.jsonl")
+    assert {r["gen_params"]["max_new_tokens"] for r in short} == {8}  # mock_gold.yaml
+
+    summary = go(_with(cfg, gen_params={"max_new_tokens": 512}), data_root,
+                 backend_factory=factory)
+    assert summary["counts"]["mock/gold"] == {"items": 12, "cached": 0, "new": 12, "errors": 0}
+    assert seen and all(g == {"temperature": 0, "max_new_tokens": 512} for g in seen)
+    rows = read_jsonl(data_root / "results/test_run/results.jsonl")[len(short):]
+    assert all(r["gen_params"] == {"temperature": 0, "max_new_tokens": 512} for r in rows)
+    assert not {r["cache_key"] for r in rows} & {r["cache_key"] for r in short}
+    prov = read_jsonl(data_root / "results/test_run/runs.jsonl")[-1]
+    assert prov["config"]["gen_params"] == {"max_new_tokens": 512}
+    assert prov["config"]["models"]["mock_gold"]["gen_params"]["max_new_tokens"] == 512
+    # the plan (what the report reads) holds only the new keys
+    plan = read_jsonl(data_root / "results/test_run/plan.jsonl")
+    assert {p["cache_key"] for p in plan} == {r["cache_key"] for r in rows}
+
+
+def test_experiment_gen_params_default_is_no_override(data_root, make_experiment):
+    cfg = run.resolve_config(make_experiment(["mock_gold"]))
+    assert cfg["gen_params"] == {}
+    assert cfg["models"]["mock_gold"]["gen_params"] == {"temperature": 0, "max_new_tokens": 8}
+
+
+@pytest.mark.parametrize("bad", [{"temperature": 0.7}, {"max_new_tokens": 0},
+                                 {"max_new_tokens": "512"}, [512]])
+def test_experiment_gen_params_bad(data_root, make_experiment, bad):
+    with pytest.raises(ValueError, match="gen_params"):
+        go(_with(make_experiment(["mock_gold"]), gen_params=bad), data_root)

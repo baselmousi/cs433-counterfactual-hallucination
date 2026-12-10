@@ -39,6 +39,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MODELS_DIR = ROOT / "configs/models"
 RESULTS_DIR = ROOT / "results"
 SUBSETS = ("all", "unanimous")
+# gen_params an experiment config may set for all its models (greedy decoding stays fixed)
+EXPERIMENT_GEN_PARAMS = ("max_new_tokens",)
 PACKAGES = ("cs433-cf-benchmark", "numpy", "pandas", "pyyaml")
 
 
@@ -62,7 +64,8 @@ def load_model_config(name: str) -> dict[str, Any]:
 def resolve_config(path: Path, max_pairs: int | None = None) -> dict[str, Any]:
     """Experiment config with model configs inlined and every name checked.
 
-    ``max_pairs`` (first N pairs of the subset) overrides the config's own max_pairs.
+    ``max_pairs`` (first N pairs of the subset) overrides the config's own max_pairs. The
+    config's optional ``gen_params`` (only max_new_tokens) override each model's own.
     """
     path = Path(path)
     raw = yaml.safe_load(path.read_text())
@@ -87,6 +90,17 @@ def resolve_config(path: Path, max_pairs: int | None = None) -> dict[str, Any]:
     models = {name: load_model_config(name) for name in raw.get("models") or []}
     if not models:
         raise ValueError(f"{path}: no models")
+    gen_override = raw.get("gen_params") or {}
+    if not isinstance(gen_override, dict):
+        raise ValueError(f"{path}: gen_params must be a mapping, got {gen_override!r}")
+    for key, val in gen_override.items():
+        if key not in EXPERIMENT_GEN_PARAMS:
+            raise ValueError(f"{path}: gen_params may only set {EXPERIMENT_GEN_PARAMS}, "
+                             f"got {key!r}")
+        if not isinstance(val, int) or isinstance(val, bool) or val < 1:
+            raise ValueError(f"{path}: gen_params {key} must be a positive integer, got {val!r}")
+    for m in models.values():  # part of each model's gen_params, so part of every cache key
+        m["gen_params"] = m["gen_params"] | gen_override
     ids = [m["model_id"] for m in models.values()]
     if len(set(ids)) != len(ids):
         raise ValueError(f"{path}: two model configs share a model_id: {ids}")
@@ -96,6 +110,7 @@ def resolve_config(path: Path, max_pairs: int | None = None) -> dict[str, Any]:
         "dataset": raw["dataset"],
         "subset": subset,
         "max_pairs": max_pairs,
+        "gen_params": dict(gen_override),
         "models": models,
         "conditions": {c: list(p) for c, p in conditions.items()},
     }
