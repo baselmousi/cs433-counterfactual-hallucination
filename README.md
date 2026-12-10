@@ -174,11 +174,11 @@ Each model runs as its own job on its own GPU (two for the 32B models on Kuma):
 
 | model | weights (bf16) | GPUs | visual tokens per image | run_id tag |
 |---|---|---|---|---|
-| `qwen3_vl_4b`, `qwen3_vl_8b` | 9, 18 GB | Kuma L40S | at most 1024, the Qwen2.5 cap (small images: ~20% fewer than Qwen2.5) | `vt1024` |
+| `qwen3_vl_2b`, `qwen3_vl_4b`, `qwen3_vl_8b` | 4, 9, 18 GB | Kuma L40S | at most 1024, the Qwen2.5 cap (small images: ~20% fewer than Qwen2.5) | `vt1024` |
 | `qwen3_vl_32b`, `qwen3_vl_30b_a3b` (MoE) | 67, 62 GB | one A100 80GB, or two Kuma L40S | at most 1024 | `vt1024` |
 | `qwen2_5_vl_32b` | 67 GB | one A100 80GB, or two Kuma L40S | at most 1024 | `vt1024` |
 | `internvl3_5_8b`, `internvl3_5_14b` | 17, 30 GB | Kuma L40S | 1280: 2x2 tiles of 448 px + thumbnail | `vt1280` |
-| `gemma3_12b` | 24 GB | Kuma L40S | 256: one 896x896 image | `vt256` |
+| `gemma3_4b`, `gemma3_12b` | 9, 24 GB | Kuma L40S | 256: one 896x896 image | `vt256` |
 | `gemma3_27b` | 55 GB | A100 80GB | 256 | `vt256` |
 
 (`px1024` in the Qwen2.5-VL-3B/7B run ids means the same as `vt1024`.) The chat templates are
@@ -203,6 +203,18 @@ fit that cluster, and asks for as many GPUs as the model's row says (`kuma:2` = 
 `--dry-run` prints the `sbatch` commands without submitting. One model by hand: `sbatch
 <options> scripts/slurm/run_full.sh <model> pilot|full` (pass a memory option: the script sets
 none, and `--gres=gpu:2` for a 32B model on Kuma).
+
+**tf_v0 with 512 tokens.** tf_v0 (`<statement> True or False?`) does not ask for a one-word
+answer, so most models explain first and 16 new tokens cut many verdicts off. It is rerun alone
+with up to 512 tokens (`configs/experiments/tf_v0_512_<model>.yaml`, which set `gen_params:
+{max_new_tokens: 512}`; an experiment config may override only `max_new_tokens`, and the value
+is part of the cache key). Decoding is greedy, so the first 16 tokens equal the `full_*` run's.
+Analysis takes tf_v0 from these runs and every other prompt from `full_*`. Other splits than
+pilot and full take the full time column unless `--time` is given:
+
+```bash
+bash scripts/slurm/queue_models.sh kuma --split tf_v0_512 --time 08:00:00 qwen2_5_vl_3b gemma3_12b
+```
 
 **Models split over two GPUs.** A model config with `device_map: auto` (the three 32B Qwen
 configs) has its layers spread over every GPU the job can see, by `accelerate` (in the `hf`

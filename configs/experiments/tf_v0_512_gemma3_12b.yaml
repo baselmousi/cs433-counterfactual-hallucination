@@ -1,0 +1,14 @@
+# tf_v0 alone with up to 512 new tokens. tf_v0 (the bare "<statement> True or False?") does not
+# ask for a one-word answer, so most outputs explain first and 16 tokens cut many verdicts off
+# (up to 24% unparseable). Greedy decoding: the first 16 tokens equal full_gemma3_12b's.
+# Analysis takes tf_v0 from this run and every other prompt from full_gemma3_12b_vt256.
+# run_id tag vt256: same image settings as the model config.
+# Submitted by scripts/slurm/run_full.sh gemma3_12b tf_v0_512 (or queue_models.sh --split tf_v0_512).
+run_id: tf_v0_512_gemma3_12b_vt256
+dataset: data/final/pairs.jsonl
+subset: all
+models: [gemma3_12b]
+gen_params:
+  max_new_tokens: 512
+conditions:
+  tf: [tf_v0]
