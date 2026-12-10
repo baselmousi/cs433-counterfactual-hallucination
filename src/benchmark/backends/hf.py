@@ -30,6 +30,11 @@ Visual tokens are counted as the processor's image token, or as the token named 
 token is <start_of_image>, once per image; the 256 visual tokens are <image_soft_token>).
 
 On CUDA the weights are loaded straight onto the GPU (device_map), so a job needs little CPU RAM.
+The config's `device_map` says how: "cuda" (the default) puts the whole model on one GPU; "auto"
+splits its layers over every GPU the job can see (e.g. a 32B model on two 46 GB L40S), and the
+inputs go to the device of the first layers. Loading fails if accelerate had to put any part of
+the model on the CPU or disk (it does so silently when the GPUs are too small, and runs very
+slowly). runs.jsonl records every visible GPU and the layer -> device map.
 
 Per item, the output also has n_input_tokens (prompt length) and n_visual_tokens (image
 placeholder tokens in the prompt). versions() also holds the chat-templated prompt of the first
@@ -87,6 +92,51 @@ def pick_device(name: str = "auto") -> str:
     if torch.cuda.is_available():
         return "cuda"
     return "cpu"
+
+
+DEVICE_MAPS = ("cuda", "auto")
+_OFF_GPU = {"cpu", "disk"}
+
+
+def resolve_device_map(device: str, device_map: str | None) -> str | None:
+    """The device_map passed to from_pretrained: on CUDA, the config's value ("cuda" when not
+    given). Off CUDA the model is moved with .to(device), so the result is None, and a config
+    asking for "auto" there is refused rather than silently ignored."""
+    if device != "cuda":
+        if device_map not in (None, "cuda"):
+            raise ValueError(f"device_map {device_map!r} needs CUDA, but the device is {device!r}")
+        return None
+    device_map = device_map or "cuda"
+    if device_map not in DEVICE_MAPS:
+        raise ValueError(f"device_map must be one of {list(DEVICE_MAPS)}, got {device_map!r}")
+    return device_map
+
+
+def check_on_gpu(hf_device_map: dict[str, Any] | None) -> None:
+    """Fail if any module of the loaded model sits on the CPU or disk (offloaded)."""
+    off = sorted(name for name, dev in (hf_device_map or {}).items() if str(dev) in _OFF_GPU)
+    if off:
+        raise RuntimeError(
+            f"{len(off)} module(s) offloaded to CPU/disk, e.g. {off[:3]}: the model does not fit "
+            "on the visible GPUs; request more GPUs (sbatch --gres=gpu:N) or a larger GPU"
+        )
+
+
+def device_summary(hf_device_map: dict[str, Any] | None) -> dict[str, int] | None:
+    """Number of top-level modules placed on each device, e.g. {"0": 40, "1": 39}."""
+    if not hf_device_map:
+        return None
+    counts: dict[str, int] = {}
+    for dev in hf_device_map.values():
+        counts[str(dev)] = counts.get(str(dev), 0) + 1
+    return counts
+
+
+def gpu_names() -> list[str]:
+    """Names of every GPU this process can see (empty without CUDA)."""
+    if not torch.cuda.is_available():
+        return []
+    return [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())]
 
 
 def torch_dtype(name: str) -> torch.dtype:
@@ -238,6 +288,7 @@ class HFBackend(Backend):
 
         self.root = ROOT
         self.device = pick_device(cfg.get("device", "auto"))
+        self.device_map = resolve_device_map(self.device, cfg.get("device_map"))
         self.dtype_name = cfg.get("dtype", "bfloat16")
         if self.device == "mps" and os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") != "1":
             warnings.warn("PYTORCH_ENABLE_MPS_FALLBACK is not set; run with "
@@ -252,12 +303,17 @@ class HFBackend(Backend):
         self.probe_visual_tokens = check_visual_tokens(
             self.processor, self.image_token_id, cfg.get("expect_visual_tokens"))
         dtype = torch_dtype(self.dtype_name)
-        if self.device == "cuda":  # straight onto the GPU: no CPU copy of the weights
+        if self.device_map is not None:  # straight onto the GPU(s): no CPU copy of the weights
             self.model = AutoModelForImageTextToText.from_pretrained(
-                self.model_id, revision=revision, dtype=dtype, device_map="cuda").eval()
+                self.model_id, revision=revision, dtype=dtype, device_map=self.device_map).eval()
+            self.hf_device_map = getattr(self.model, "hf_device_map", None)
+            check_on_gpu(self.hf_device_map)
+            self.input_device = self.model.device  # where the first layers are
         else:
             self.model = AutoModelForImageTextToText.from_pretrained(
                 self.model_id, revision=revision, dtype=dtype).to(self.device).eval()
+            self.hf_device_map = None
+            self.input_device = self.device
         self.tokenizer = self.processor.tokenizer
         self.token_ids = answer_token_ids(self.tokenizer) if self.supports_logprobs else None
         self.example_prompts: dict[str, dict[str, str]] = {}
@@ -270,6 +326,11 @@ class HFBackend(Backend):
             "pillow": version("pillow"),
             "device": self.device,
             "gpu": torch.cuda.get_device_name(0) if self.device == "cuda" else None,
+            "gpus": gpu_names() if self.device == "cuda" else [],
+            "device_map": self.device_map,
+            "modules_per_device": device_summary(self.hf_device_map),
+            "hf_device_map": ({k: str(v) for k, v in self.hf_device_map.items()}
+                              if self.hf_device_map else None),
             "torch_cuda": torch.version.cuda,
             "dtype": self.dtype_name,
             "image_processor": image_settings(self.image_processor),
@@ -304,7 +365,7 @@ class HFBackend(Backend):
             messages, add_generation_prompt=True, tokenize=True, return_dict=True,
             return_tensors="pt",
         )
-        return inputs.to(self.device)
+        return inputs.to(self.input_device)
 
     @staticmethod
     def _generate_kwargs(gen_params: dict[str, Any]) -> dict[str, Any]:

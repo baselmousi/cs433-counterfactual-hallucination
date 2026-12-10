@@ -1,5 +1,6 @@
 #!/bin/bash
-# Run the core grid for ONE model on one GPU, then write its reports (all pairs and the
+# Run the core grid for ONE model on its GPU(s) (one by default; --gres=gpu:N for a model whose
+# config says device_map: auto), then write its reports (all pairs and the
 # unanimous subset). Config: configs/experiments/pilot_full_<model>.yaml (pilot) or
 # full_<model>.yaml (full); the run_id is read from it.
 #

@@ -1,10 +1,11 @@
 #!/bin/bash
-# Submit one run_full.sh job per model (its own job, its own GPU) and print the job ids.
+# Submit one run_full.sh job per model (its own job, its own GPU or GPUs) and print the job ids.
 #
-#     bash scripts/slurm/queue_models.sh <kuma|qcri> [--split pilot|full] [--after JOBID] <model...>
+#     bash scripts/slurm/queue_models.sh <kuma|qcri> [--split pilot|full] [--after JOBID] [--dry-run] <model...>
 #
 # --split   pilot (configs/experiments/pilot_full_<model>.yaml) or full (default: full)
 # --after   start only after job JOBID finished OK (e.g. the download_models.sh job)
+# --dry-run print the sbatch commands instead of submitting them
 # Run it on the login node from the repo root; it only calls sbatch.
 #
 # Cluster options come from cluster_args below plus, if set in .env, KUMA_SBATCH_ARGS or
@@ -17,27 +18,37 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 
-# cluster -> sbatch options (memory is added per model below)
+# cluster -> sbatch options (GPUs and memory are added per model below)
 cluster_args() {
     case "$1" in
-        kuma) echo "-p l40s --gres=gpu:1" ;;                                   # L40S 46 GB
-        qcri) echo "-p gpu-A100 -A a100 -q a100_qos --gres=gpu:A100_80GB:1" ;; # A100 80 GB
+        kuma) echo "-p l40s" ;;                       # L40S 46 GB
+        qcri) echo "-p gpu-A100 -A a100 -q a100_qos" ;; # A100 80 GB
         *) return 1 ;;
     esac
 }
 
-# One row per model: where it fits on one GPU, CPUs, total memory (QCRI; Kuma uses
-# CPUs x 5800M, its per-CPU maximum), time limit for the pilot and for the full dataset.
+# cluster -> --gres GPU type (the count is added per model)
+gpu_type() {
+    case "$1" in
+        kuma) echo "gpu" ;;
+        qcri) echo "gpu:A100_80GB" ;;
+    esac
+}
+
+# One row per model: the clusters it fits on, as <cluster> (one GPU) or <cluster>:<n> (n GPUs,
+# the model's layers split over them: its config must say device_map: auto), CPUs, total memory
+# (QCRI; Kuma uses CPUs x 5800M, its per-CPU maximum), time limit for the pilot and for the
+# full dataset.
 # Weights load straight onto the GPU, so the CPU RAM need is small.
 RESOURCES="
 # model            clusters   cpus mem  pilot    full
 qwen2_5_vl_3b      kuma,qcri  4    32G  00:45:00 02:00:00
 qwen2_5_vl_7b      kuma,qcri  6    48G  01:00:00 03:00:00
-qwen2_5_vl_32b     qcri       8    96G  02:00:00 10:00:00
+qwen2_5_vl_32b     kuma:2,qcri 8    96G  02:00:00 10:00:00
 qwen3_vl_4b        kuma,qcri  4    32G  01:00:00 03:00:00
 qwen3_vl_8b        kuma,qcri  6    48G  01:00:00 04:00:00
-qwen3_vl_32b       qcri       8    96G  02:00:00 10:00:00
-qwen3_vl_30b_a3b   qcri       8    96G  02:00:00 08:00:00
+qwen3_vl_32b       kuma:2,qcri 8    96G  02:00:00 10:00:00
+qwen3_vl_30b_a3b   kuma:2,qcri 8    96G  02:00:00 08:00:00
 internvl3_5_8b     kuma,qcri  6    48G  01:00:00 04:00:00
 internvl3_5_14b    kuma,qcri  8    64G  01:30:00 06:00:00
 gemma3_12b         kuma,qcri  6    48G  01:00:00 04:00:00
@@ -48,11 +59,12 @@ usage() { sed -n '2,15p' "$0"; exit 2; }
 [ $# -ge 2 ] || usage
 CLUSTER=$1; shift
 CARGS=$(cluster_args "$CLUSTER") || { echo "unknown cluster '$CLUSTER' (kuma or qcri)"; exit 2; }
-SPLIT=full; AFTER=""; MODELS=()
+SPLIT=full; AFTER=""; DRY=0; MODELS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --split) SPLIT=$2; shift 2 ;;
         --after) AFTER=$2; shift 2 ;;
+        --dry-run) DRY=1; shift ;;
         -h|--help) usage ;;
         *) MODELS+=("$1"); shift ;;
     esac
@@ -67,8 +79,14 @@ for MODEL in "${MODELS[@]}"; do
     spec=$(echo "$RESOURCES" | awk -v m="$MODEL" '$1 == m')
     if [ -z "$spec" ]; then echo "$MODEL: not in RESOURCES (add a row); skipped"; continue; fi
     read -r _ clusters cpus mem t_pilot t_full <<<"$spec"
-    if [[ ",$clusters," != *",$CLUSTER,"* ]]; then
-        echo "$MODEL: does not fit on one GPU of $CLUSTER (allowed: $clusters); skipped"; continue
+    ngpu=""
+    for entry in ${clusters//,/ }; do
+        if [ "${entry%%:*}" = "$CLUSTER" ]; then
+            ngpu=1; [[ "$entry" == *:* ]] && ngpu=${entry#*:}
+        fi
+    done
+    if [ -z "$ngpu" ]; then
+        echo "$MODEL: does not fit on $CLUSTER (allowed: $clusters); skipped"; continue
     fi
     prefix=$([ "$SPLIT" = pilot ] && echo pilot_full || echo full)
     if [ ! -f "configs/experiments/${prefix}_${MODEL}.yaml" ]; then
@@ -77,9 +95,12 @@ for MODEL in "${MODELS[@]}"; do
     time=$([ "$SPLIT" = pilot ] && echo "$t_pilot" || echo "$t_full")
     if [ "$CLUSTER" = kuma ]; then memopt="--mem-per-cpu=5800M"; else memopt="--mem=$mem"; fi
     dep=""; [ -n "$AFTER" ] && dep="--dependency=afterok:$AFTER"
+    gres="--gres=$(gpu_type "$CLUSTER"):$ngpu"
     # shellcheck disable=SC2086  # option strings are meant to split into words
-    jobid=$(sbatch --parsable $CARGS $extra $dep \
-        --job-name="${SPLIT}_${MODEL}" --cpus-per-task="$cpus" $memopt --time="$time" \
+    cmd=(sbatch --parsable $CARGS $gres $extra $dep
+        --job-name="${SPLIT}_${MODEL}" --cpus-per-task="$cpus" $memopt --time="$time"
         scripts/slurm/run_full.sh "$MODEL" "$SPLIT")
-    echo "$jobid  ${SPLIT}_${MODEL}  ($CLUSTER, $cpus CPUs, time $time) -> logs/${SPLIT}_${MODEL}-${jobid}.out"
+    if [ "$DRY" = 1 ]; then echo "${cmd[*]}"; continue; fi
+    jobid=$("${cmd[@]}")
+    echo "$jobid  ${SPLIT}_${MODEL}  ($CLUSTER, $ngpu GPU, $cpus CPUs, time $time) -> logs/${SPLIT}_${MODEL}-${jobid}.out"
 done

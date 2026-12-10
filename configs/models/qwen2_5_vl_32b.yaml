@@ -1,10 +1,12 @@
 # 32B instruct VLM, same family, template and image budget as qwen2_5_vl_3b/7b
-# (68.3 GB in the repo, ~67 GB in bf16): one A100 80GB.
+# (68.3 GB in the repo, ~67 GB in bf16): one 80 GB GPU (A100 / H100), or two L40S (46 GB
+# each) with device_map: auto.
 backend: hf
 model_id: Qwen/Qwen2.5-VL-32B-Instruct
 revision: 7cfb30d71a1f4f49a57592323337a4a4727301da   # pinned Hub commit
 dtype: bfloat16
 device: auto            # mps > cuda > cpu
+device_map: auto        # CUDA: split the layers over every visible GPU (one GPU if only one)
 supports_logprobs: true
 batch_size: 1
 processor_kwargs:       # passed to AutoProcessor.from_pretrained (transformers 5.22 keys)
