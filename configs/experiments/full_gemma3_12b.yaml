@@ -6,7 +6,7 @@ dataset: data/final/pairs.jsonl
 subset: all
 models: [gemma3_12b]
 conditions:
-  tf: [tf_v1, tf_v2, tf_v3]
+  tf: [tf_v0, tf_v1, tf_v2, tf_v3]
   blank: [tf_v1]
   text_only: [tf_v1]
   fc: [fc_v1]
