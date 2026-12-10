@@ -45,12 +45,14 @@ RESOURCES="
 qwen2_5_vl_3b      kuma,qcri  4    32G  00:45:00 02:00:00
 qwen2_5_vl_7b      kuma,qcri  6    48G  01:00:00 03:00:00
 qwen2_5_vl_32b     kuma:2,qcri 8    96G  02:00:00 10:00:00
+qwen3_vl_2b        kuma,qcri  4    32G  00:45:00 02:00:00
 qwen3_vl_4b        kuma,qcri  4    32G  01:00:00 03:00:00
 qwen3_vl_8b        kuma,qcri  6    48G  01:00:00 04:00:00
 qwen3_vl_32b       kuma:2,qcri 8    96G  02:00:00 10:00:00
 qwen3_vl_30b_a3b   kuma:2,qcri 8    96G  02:00:00 08:00:00
 internvl3_5_8b     kuma,qcri  6    48G  01:00:00 04:00:00
 internvl3_5_14b    kuma,qcri  8    64G  01:30:00 06:00:00
+gemma3_4b          kuma,qcri  4    32G  00:45:00 03:00:00
 gemma3_12b         kuma,qcri  6    48G  01:00:00 04:00:00
 gemma3_27b         qcri       8    80G  02:00:00 08:00:00
 "

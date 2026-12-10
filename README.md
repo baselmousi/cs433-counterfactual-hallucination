@@ -174,11 +174,11 @@ Each model runs as its own job on its own GPU (two for the 32B models on Kuma):
 
 | model | weights (bf16) | GPUs | visual tokens per image | run_id tag |
 |---|---|---|---|---|
-| `qwen3_vl_4b`, `qwen3_vl_8b` | 9, 18 GB | Kuma L40S | at most 1024, the Qwen2.5 cap (small images: ~20% fewer than Qwen2.5) | `vt1024` |
+| `qwen3_vl_2b`, `qwen3_vl_4b`, `qwen3_vl_8b` | 4, 9, 18 GB | Kuma L40S | at most 1024, the Qwen2.5 cap (small images: ~20% fewer than Qwen2.5) | `vt1024` |
 | `qwen3_vl_32b`, `qwen3_vl_30b_a3b` (MoE) | 67, 62 GB | one A100 80GB, or two Kuma L40S | at most 1024 | `vt1024` |
 | `qwen2_5_vl_32b` | 67 GB | one A100 80GB, or two Kuma L40S | at most 1024 | `vt1024` |
 | `internvl3_5_8b`, `internvl3_5_14b` | 17, 30 GB | Kuma L40S | 1280: 2x2 tiles of 448 px + thumbnail | `vt1280` |
-| `gemma3_12b` | 24 GB | Kuma L40S | 256: one 896x896 image | `vt256` |
+| `gemma3_4b`, `gemma3_12b` | 9, 24 GB | Kuma L40S | 256: one 896x896 image | `vt256` |
 | `gemma3_27b` | 55 GB | A100 80GB | 256 | `vt256` |
 
 (`px1024` in the Qwen2.5-VL-3B/7B run ids means the same as `vt1024`.) The chat templates are
