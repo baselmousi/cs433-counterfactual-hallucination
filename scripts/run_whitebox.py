@@ -4,7 +4,11 @@ Run from the repo root:
     uv run --extra hf --extra whitebox python scripts/run_whitebox.py \
         configs/whitebox/smoke_smolvlm_cpu.yaml                       # CPU plumbing test
     uv run --extra hf --extra whitebox --env-file .env python scripts/run_whitebox.py \
-        configs/whitebox/gemma3_12b_step2.yaml                         # GPU, after Step 2
+        configs/whitebox/all_models_step2.yaml --model qwen3_vl_8b     # GPU, after Step 2
+
+Redraw the figures of a finished run without the model (e.g. after copying it from the cluster):
+    uv run --extra hf --extra whitebox python scripts/run_whitebox.py \
+        --figures-only results/whitebox/<run_id>
 
 Results go to results/whitebox/<run_id>/ (see src/interpretability/README.md). An existing run
 directory is never overwritten; pass --resume to continue it.
@@ -13,20 +17,31 @@ directory is never overwritten; pass --resume to continue it.
 import argparse
 from pathlib import Path
 
-from interpretability.run import run_whitebox
+from interpretability.run import render_figures, run_whitebox
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("config", type=Path, help="configs/whitebox/<name>.yaml")
+    ap.add_argument("config", type=Path, nargs="?", help="configs/whitebox/<name>.yaml")
+    ap.add_argument("--model", default=None,
+                    help="configs/models name, e.g. qwen3_vl_8b (for the all_models configs)")
     ap.add_argument("--resume", action="store_true",
                     help="continue an existing run directory (finished examples are skipped)")
     ap.add_argument("--max-examples", type=int, default=None,
                     help="only the first N selected examples")
     ap.add_argument("--device", default=None, help="override the device (cpu, cuda, mps)")
+    ap.add_argument("--figures-only", type=Path, metavar="RUN_DIR", default=None,
+                    help="redraw all figures of a finished run directory from its saved files "
+                         "(no model, no config needed)")
     args = ap.parse_args()
+    if args.figures_only:
+        paths = render_figures(args.figures_only)
+        print(f"{len(paths)} figures written under {args.figures_only}")
+        return
+    if args.config is None:
+        ap.error("a config is required (or --figures-only RUN_DIR)")
     s = run_whitebox(args.config, resume=args.resume, max_examples=args.max_examples,
-                     device=args.device)
+                     device=args.device, model=args.model)
     print(f"\nwhite-box run {s['run_id']} -> {s['run_dir']} [{s['status']}] {s['counts']}")
 
 

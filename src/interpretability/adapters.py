@@ -1,18 +1,27 @@
 """Architecture-specific access to the visual tokens a VLM's language model consumes.
 
 The intervention point is the output of the vision -> language connector: a tensor of shape
-(n_images, n_tokens, d_model) that the model then writes (masked_scatter) into inputs_embeds at
+(n_images, n_tokens, d) that the model then writes (masked_scatter) into inputs_embeds at
 the image placeholder positions. Reading it, making it a gradient leaf and replacing rows of it
 all happen in one forward hook on that module (VisualHook), so Attribution Patching and actual
 activation patching act on exactly the same computational location.
 
-Supported architectures (both squash the whole image to a fixed square, so token i covers the
-same normalised region of every image, whatever its aspect ratio):
+Supported architectures:
 
-    gemma3   model.model.multi_modal_projector  256 tokens, 16x16 grid
-             (896x896 image -> SigLIP 64x64 patches -> 4x4 average pool)
-    smolvlm  model.model.connector              64 tokens, 8x8 grid
-             (512x512 image -> 32x32 patches -> pixel shuffle by 4)
+    gemma3         model.multi_modal_projector   256 tokens, 16x16 grid, image squashed to a
+                   square (896x896 -> SigLIP 64x64 patches -> 4x4 average pool)
+    qwen2_5_vl     model.visual                  rows x cols read from each image's
+                   image_grid_thw (aspect ratio kept); the module's output is already back in
+                   image order (its merger alone works in window order)
+    qwen3_vl(_moe) model.visual                  same; the output also holds the DeepStack
+                   features that the first LM layers add at the image positions. A token's value
+                   is the concatenation [main, deepstack_1, ...], so scores sum over every
+                   stream and patching a token replaces all of its copies together
+    smolvlm        model.connector               64 tokens, 8x8 grid (512x512 image)
+
+Two images are position-aligned only if their grids are equal. Always true for gemma3; for Qwen
+true for every Batch 1 pair (1600x1200 copies) and for an image and its grey reference, but for
+almost no pilot pair: those pairs skip the contrastive mode (check_pair_alignment).
 
 SmolVLM is for the CPU plumbing test only and needs image splitting off (otherwise the number of
 tiles depends on the aspect ratio and clean/corrupted tokens are not aligned). Token order is
@@ -22,7 +31,7 @@ row-major on the grid; this is checked at run time by localisation_probe() (run.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import torch
@@ -37,6 +46,22 @@ class VisualAdapter:
     notes: str
     encoder_side: int = 0      # vision-encoder patches per side feeding the connector (0: unknown)
     encoder_dim: int = 0       # vision-encoder hidden size (connector input width)
+    merge: int = 0             # >0: grid read per image, image_grid_thw // merge (Qwen)
+
+    @property
+    def keep_aspect(self) -> bool:
+        """The model keeps the image's aspect ratio (else: squashed to a square)."""
+        return self.merge > 0
+
+    def for_inputs(self, enc: dict) -> VisualAdapter:
+        """This adapter with the token grid of the (single) image of these inputs."""
+        if not self.merge:
+            return self
+        grid = enc["image_grid_thw"]
+        if grid.shape[0] != 1 or int(grid[0, 0]) != 1:
+            raise ValueError(f"expected one image, got image_grid_thw {grid.tolist()}")
+        return replace(self, rows=int(grid[0, 1]) // self.merge,
+                       cols=int(grid[0, 2]) // self.merge)
 
     @property
     def n_tokens(self) -> int:
@@ -82,6 +107,13 @@ def adapter_for(model: Any) -> VisualAdapter:
                    "image, 4x4 average pooled, RMS-normed, projected to the LM width; "
                    "masked_scatter'ed at <image_soft_token> positions."),
             encoder_side=v.image_size // v.patch_size, encoder_dim=v.hidden_size)
+    if mtype in ("qwen2_5_vl", "qwen3_vl", "qwen3_vl_moe"):
+        notes = "Qwen vision model output (merged 2x2 patches, image order)"
+        if mtype != "qwen2_5_vl":
+            notes += (f" + {len(cfg.vision_config.deepstack_visual_indexes)} DeepStack streams, "
+                      "concatenated per token")
+        return VisualAdapter(name=mtype, module_path="model.visual", rows=0, cols=0,
+                             notes=notes, merge=cfg.vision_config.spatial_merge_size)
     if mtype in ("smolvlm", "idefics3"):
         v = cfg.vision_config
         patches = v.image_size // v.patch_size
@@ -139,6 +171,9 @@ def check_pair_alignment(adapter: VisualAdapter, enc_clean: dict, enc_corr: dict
         problems.append("no pixel_values")
     elif pv_c.shape != pv_x.shape:
         problems.append(f"pixel_values shapes differ: {tuple(pv_c.shape)} vs {tuple(pv_x.shape)}")
+    g_c, g_x = enc_clean.get("image_grid_thw"), enc_corr.get("image_grid_thw")
+    if g_c is not None and g_x is not None and not torch.equal(g_c, g_x):
+        problems.append(f"image grids differ: {g_c.tolist()} vs {g_x.tolist()}")
     for name, enc in (("clean", enc_clean), ("corrupted", enc_corr)):
         pam = enc.get("pixel_attention_mask")
         if pam is not None and not bool(pam.all()):
@@ -149,6 +184,28 @@ def check_pair_alignment(adapter: VisualAdapter, enc_clean: dict, enc_corr: dict
             problems.append(f"{n} visual placeholder tokens, adapter expects {adapter.n_tokens} "
                             "(image split into several tiles?)")
     return problems
+
+
+def pack_output(output: Any) -> torch.Tensor:
+    """The visual tokens of a connector output as one tensor (n_images, n_tokens, d)."""
+    if isinstance(output, torch.Tensor):
+        return output
+    main = getattr(output, "pooler_output", None)
+    if not isinstance(main, torch.Tensor) or main.dim() != 2:
+        raise TypeError(f"cannot read visual tokens from {type(output).__name__}")
+    return torch.cat([main, *(getattr(output, "deepstack_features", None) or [])], -1)[None]
+
+
+def unpack_output(value: torch.Tensor, output: Any) -> Any:
+    """Inverse of pack_output: `output` with its visual tokens replaced by `value`."""
+    if isinstance(output, torch.Tensor):
+        return value
+    deep = getattr(output, "deepstack_features", None) or []
+    parts = value[0].split([output.pooler_output.shape[-1], *(x.shape[-1] for x in deep)], -1)
+    fields = dict(output.items()) | {"pooler_output": parts[0]}
+    if deep:
+        fields["deepstack_features"] = list(parts[1:])
+    return type(output)(**fields)
 
 
 class VisualHook:
@@ -177,26 +234,24 @@ class VisualHook:
         self._handle = None
 
     def _hook(self, module, args, output):
-        if not isinstance(output, torch.Tensor):
-            raise TypeError(f"connector output is {type(output).__name__}, expected a tensor")
+        value = pack_output(output)
         self.calls += 1
         if self.calls > 1:
             raise RuntimeError("connector ran more than once in one forward (several images?)")
         if self.mode == "capture":
-            self.value = output.detach().clone()
+            self.value = value.detach().clone()
             return None
         if self.mode == "grad":
-            leaf = output.detach().clone().requires_grad_(True)
-            self.value = leaf
-            return leaf
-        if self.source.shape != output.shape:
+            self.value = value.detach().clone().requires_grad_(True)
+            return unpack_output(self.value, output)
+        if self.source.shape != value.shape:
             raise ValueError(f"patch source shape {tuple(self.source.shape)} != output shape "
-                             f"{tuple(output.shape)}")
-        patched = output.clone()
-        idx = self.tokens.to(output.device)
-        patched[:, idx] = self.source[:, idx].to(device=output.device, dtype=output.dtype)
+                             f"{tuple(value.shape)}")
+        patched = value.clone()
+        idx = self.tokens.to(value.device)
+        patched[:, idx] = self.source[:, idx].to(device=value.device, dtype=value.dtype)
         self.value = patched.detach()
-        return patched
+        return unpack_output(patched, output)
 
     def __enter__(self) -> VisualHook:
         self._handle = self.module.register_forward_hook(self._hook)

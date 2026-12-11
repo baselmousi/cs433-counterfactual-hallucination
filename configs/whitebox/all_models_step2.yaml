@@ -1,0 +1,24 @@
+# White-box run of ANY Step 2 model, examples chosen from that model's own Step 2 results.
+#   scripts/run_whitebox.py configs/whitebox/all_models_step2.yaml --model qwen3_vl_8b
+# The Step 2 run is looked up from configs/experiments/full_<model>.yaml (auto:pilot for
+# pilot_full_<model>.yaml: then also change `sets`).
+run_id: step2_{model}
+dataset: data/final/pairs.jsonl
+prompt_id: tf_v1
+selection:
+  mode: step2
+  step2_run: auto:full
+  sets: [batch1]                   # pilot pairs have different grids per image on Qwen
+  per_category: {correct: 8, false_accept: 8, false_reject: 4}
+  require_rationale_valid: true
+  prefer_unanimous: true
+  one_direction_per_pair: false
+  seed: 0
+analysis:
+  modes: [contrastive, single_image]
+  min_delta: 1.0
+  save_activations: false
+  check_generate: true
+  figures: true
+  patching: {n_top_single: 5, n_negative_single: 2, group_fracs: [0.02, 0.05, 0.1],
+             n_random_groups: 5, n_random_single: 5, n_low_single: 3, seed: 0}

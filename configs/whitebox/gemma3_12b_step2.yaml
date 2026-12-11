@@ -16,6 +16,8 @@ selection:
   one_direction_per_pair: false
   seed: 0
 analysis:
+  modes: [contrastive, single_image]   # contrastive: other image <- matching image tokens;
+                                     # single_image: each image <- grey-image tokens
   min_delta: 1.0
   save_activations: true
   check_generate: true

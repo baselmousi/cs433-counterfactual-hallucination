@@ -28,6 +28,6 @@ def margin(logits_last: torch.Tensor, true_ids: list[int], false_ids: list[int])
 def recovery(effect: float, delta: float, min_delta: float) -> float:
     """effect / delta, or NaN when |delta| < min_delta (not enough clean/corrupted separation
     for a recovered fraction to mean anything)."""
-    if delta is None or not math.isfinite(delta) or abs(delta) < min_delta:
+    if delta is None or not math.isfinite(delta) or delta == 0 or abs(delta) < min_delta:
         return float("nan")
     return effect / delta

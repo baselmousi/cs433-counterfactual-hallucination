@@ -20,6 +20,8 @@ selection:
     - {pair_id: v4-93, direction: A}
     - {pair_id: v4-93, direction: B}
 analysis:
+  modes: [contrastive, single_image]   # contrastive: other image <- matching image tokens;
+                                     # single_image: each image <- grey-image tokens
   min_delta: 1.0                   # |m_clean - m_corr| below this: recovery is NaN, flagged
   save_activations: true           # fp16 V_clean / V_corr + fp32 grad, ~4 MB per example
   check_generate: true             # compare with the Step 2 scoring path (generate)

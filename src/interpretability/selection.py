@@ -114,14 +114,22 @@ def categorize(clean: Any, corr: Any) -> str:
 
 def step2_table(run_dir: Path, prompt_id: str, model_id: str | None = None) -> pd.DataFrame:
     """One row per (pair_id, direction) of a Step 2 run for one tf prompt: parsed answers,
-    log-probs and margins of the clean and corrupted items, and the category."""
+    log-probs and margins of the clean and corrupted items, and the category; plus, when the run
+    has them, the blank (grey image) and text_only items of the same statement
+    (step2_m_blank, step2_m_text_only)."""
     from benchmark.report import load_run
 
     run_dir = Path(run_dir)
     if not (run_dir / "plan.jsonl").exists():
         raise FileNotFoundError(f"{run_dir}: no plan.jsonl (has Step 2 run for this run_id?)")
-    df = load_run(run_dir)
-    df = df[(df["condition"] == "tf") & (df["prompt_id"] == prompt_id)]
+    df_all = load_run(run_dir)
+    df_all = df_all[df_all["prompt_id"] == prompt_id]
+    if model_id is not None:
+        df_all = df_all[df_all["model_id"] == model_id] if model_id in set(
+            df_all["model_id"]) else df_all
+    controls = {(r["pair_id"], r["role"]): r for _, r in
+                df_all[df_all["condition"].isin(["blank", "text_only"])].iterrows()}
+    df = df_all[df_all["condition"] == "tf"]
     if model_id is not None:
         found = sorted(df["model_id"].unique())
         if model_id not in found:
@@ -136,7 +144,11 @@ def step2_table(run_dir: Path, prompt_id: str, model_id: str | None = None) -> p
         for d, (rc, rx) in DIRECTIONS.items():
             c, x = by_role.get(rc), by_role.get(rx)
             row: dict[str, Any] = {"pair_id": pid, "direction": d}
-            for tag, r in (("clean", c), ("corrupted", x)):
+            # Step 2 controls with the same statement: blank (grey image the size of the
+            # statement's own image, role X<d>) and text_only (no image, role N<d>)
+            for tag, r in (("clean", c), ("corrupted", x),
+                           ("blank", controls.get((pid, f"X{d}"))),
+                           ("text_only", controls.get((pid, f"N{d}")))):
                 ok = r is not None and (r.get("error") is None or pd.isna(r.get("error")))
                 row[f"step2_{tag}_parsed"] = r["parsed"] if ok and isinstance(r["parsed"], str) \
                     else None
@@ -213,7 +225,9 @@ def _draw(examples: dict, table: pd.DataFrame, sel: dict[str, Any]
     reasons: dict[str, str] = {}
     eligible = []
     for r in table.to_dict("records"):
-        if need_valid and r["rationale_valid"] is False:
+        if sel.get("sets") and r["set"] not in sel["sets"]:
+            reasons[r["example_id"]] = f"excluded: set {r['set']}"
+        elif need_valid and r["rationale_valid"] is False:
             reasons[r["example_id"]] = "excluded: rationale not validated"
         elif r["category"] not in per_cat:
             reasons[r["example_id"]] = f"category {r['category']} not requested"

@@ -1,0 +1,27 @@
+# White-box run of ANY Step 2 model on the same hand-picked examples; needs no Step 2 results.
+#   scripts/run_whitebox.py configs/whitebox/all_models_manual.yaml --model qwen3_vl_8b
+# Batch 1 pairs: both images are 1600x1200, so every model aligns their tokens. All are accepted
+# unanimously, with validated rationales and nearly the same grey padding in both images.
+run_id: manual_{model}
+dataset: data/final/pairs.jsonl
+prompt_id: tf_v1
+selection:
+  mode: manual
+  step2_run: auto:full             # adds the Step 2 categories if that run exists
+  examples:
+    - {pair_id: web-6238, direction: A}    # Kampung Pelangi vs Las Palmitas
+    - {pair_id: web-6238, direction: B}
+    - {pair_id: web-6247, direction: A}    # Ethiopian Demera vs Dutch Easter bonfire
+    - {pair_id: web-6247, direction: B}
+    - {pair_id: web-4254, direction: A}    # West African vs Thai floating market
+    - {pair_id: web-4254, direction: B}
+    - {pair_id: web-1178, direction: A}    # Hawaiian vs Maya thatched house
+    - {pair_id: web-1178, direction: B}
+analysis:
+  modes: [contrastive, single_image]
+  min_delta: 1.0                   # |m_clean - m_corr| below this: recovery is NaN, flagged
+  save_activations: false          # up to ~400 MB per example on Qwen3-VL
+  check_generate: true
+  figures: true
+  patching: {n_top_single: 5, n_negative_single: 2, group_fracs: [0.02, 0.05, 0.1],
+             n_random_groups: 5, n_random_single: 5, n_low_single: 3, seed: 0}

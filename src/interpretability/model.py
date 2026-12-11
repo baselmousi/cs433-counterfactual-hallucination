@@ -9,6 +9,9 @@ benchmark. Differences, all deliberate:
   * no torch.inference_mode (it forbids autograd); pure forwards use torch.no_grad;
   * one forward over the prompt (logits_to_keep=1) instead of generate(): the logits of the last
     prompt position are the logits of the first generated position used by Step 2.
+Gradients use activation checkpointing over the language model's layers (checkpoint_layers): the
+layers are recomputed during backward instead of kept in memory, which changes no number and is
+what should let the 30B-class models fit on one GPU.
 A white-box config may override device, dtype and processor settings (model_overrides); the run
 records what was in effect.
 """
@@ -70,6 +73,7 @@ class LoadedModel:
                 for w, ids in self.answer_ids.items()},
             "adapter": {"name": self.adapter.name, "module": self.adapter.module_path,
                         "rows": self.adapter.rows, "cols": self.adapter.cols,
+                        "merge": self.adapter.merge,
                         "notes": self.adapter.notes},
             "load_seconds": round(self.load_seconds, 1),
         }
@@ -85,6 +89,23 @@ def merged_model_config(name: str, overrides: dict[str, Any] | None) -> dict[str
         else:
             cfg[key] = value
     return cfg
+
+
+def checkpoint_layers(model: Any) -> int:
+    """Recompute each language-model layer in backward instead of storing its activations.
+    transformers' own gradient checkpointing only works in training mode; this one leaves the
+    model in eval mode. Forwards without gradients are unchanged. Returns the layer count."""
+    from torch.utils.checkpoint import checkpoint
+
+    lm = getattr(model.model, "language_model", None) or getattr(model.model, "text_model", None)
+    for layer in lm.layers:
+        def forward(*args, _plain=layer.forward, **kwargs):
+            if not torch.is_grad_enabled():
+                return _plain(*args, **kwargs)
+            return checkpoint(_plain, *args, use_reentrant=False, preserve_rng_state=False,
+                              **kwargs)
+        layer.forward = forward
+    return len(lm.layers)
 
 
 def load_model(name: str, overrides: dict[str, Any] | None = None) -> LoadedModel:
@@ -116,6 +137,7 @@ def load_model(name: str, overrides: dict[str, Any] | None = None) -> LoadedMode
     model.requires_grad_(False)
     if any(m.training for m in model.modules()):
         raise RuntimeError("a module is still in training mode (dropout active)")
+    checkpoint_layers(model)
     answer_ids = hf.answer_token_ids(processor.tokenizer)
     return LoadedModel(name=name, cfg=cfg, model=model, processor=processor,
                        tokenizer=processor.tokenizer, device=device, dtype_name=dtype_name,
