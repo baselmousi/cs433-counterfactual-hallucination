@@ -17,6 +17,10 @@ Supported architectures:
                    features that the first LM layers add at the image positions. A token's value
                    is the concatenation [main, deepstack_1, ...], so scores sum over every
                    stream and patching a token replaces all of its copies together
+    internvl       model.multi_modal_projector   the image cut into tiles of 16x16 tokens, followed
+                   by a thumbnail of the whole image (16x16 tokens). Every place is thus shown
+                   twice: regions() groups a place's tile and thumbnail tokens, so they are
+                   always patched together. Tiles per image: encode_messages sets enc.tiles
     smolvlm        model.connector               64 tokens, 8x8 grid (512x512 image)
 
 Two images are position-aligned only if their grids are equal. Always true for gemma3; for Qwen
@@ -34,6 +38,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import Any
 
+import numpy as np
 import torch
 
 
@@ -47,6 +52,8 @@ class VisualAdapter:
     encoder_side: int = 0      # vision-encoder patches per side feeding the connector (0: unknown)
     encoder_dim: int = 0       # vision-encoder hidden size (connector input width)
     merge: int = 0             # >0: grid read per image, image_grid_thw // merge (Qwen)
+    tile: int = 0              # >0: tokens per side of an image tile (InternVL)
+    tiles: tuple[int, int] = (0, 0)  # rows, columns of tiles of this image (InternVL)
 
     @property
     def keep_aspect(self) -> bool:
@@ -55,6 +62,16 @@ class VisualAdapter:
 
     def for_inputs(self, enc: dict) -> VisualAdapter:
         """This adapter with the token grid of the (single) image of these inputs."""
+        if self.tile:
+            tiles = getattr(enc, "tiles", None)
+            if tiles is None:
+                raise ValueError("the inputs carry no tile grid (enc.tiles)")
+            out = replace(self, tiles=tiles, rows=tiles[0] * self.tile,
+                          cols=tiles[1] * self.tile)
+            n = enc["pixel_values"].shape[0]
+            if n * self.tile**2 != out.n_tokens:
+                raise ValueError(f"{n} image tiles, expected {tiles} plus a thumbnail")
+            return out
         if not self.merge:
             return self
         grid = enc["image_grid_thw"]
@@ -65,7 +82,38 @@ class VisualAdapter:
 
     @property
     def n_tokens(self) -> int:
-        return self.rows * self.cols
+        thumbnail = self.tile**2 if self.tiles[0] * self.tiles[1] > 1 else 0
+        return self.rows * self.cols + thumbnail
+
+    def tile_grid(self, processor: Any, size: tuple[int, int]) -> tuple[int, int]:
+        """(rows, columns) of the tiles the InternVL processor cuts a (width, height) image into,
+        by the processor's own function."""
+        from transformers.models.got_ocr2.image_processing_got_ocr2 import (
+            get_optimal_tiled_canvas,
+        )
+
+        ip = processor.image_processor
+        cols, rows = get_optimal_tiled_canvas(
+            (size[1], size[0]), (ip.size["height"], ip.size["width"]), ip.min_patches,
+            ip.max_patches)
+        return rows, cols
+
+    def centers(self) -> tuple[np.ndarray, np.ndarray]:
+        """(x, y) of every token's centre in normalised [0, 1] image coordinates, in the order
+        the model has them."""
+        if not self.tile:
+            y, x = np.divmod(np.arange(self.n_tokens), self.cols)
+            return (x + 0.5) / self.cols, (y + 0.5) / self.rows
+        y, x = np.divmod(np.arange(self.tile**2), self.tile)
+        xs, ys = [], []
+        for k in range(self.tiles[0] * self.tiles[1]):
+            r, c = divmod(k, self.tiles[1])
+            xs.append((c * self.tile + x + 0.5) / self.cols)
+            ys.append((r * self.tile + y + 0.5) / self.rows)
+        if len(xs) > 1:  # thumbnail
+            xs.append((x + 0.5) / self.tile)
+            ys.append((y + 0.5) / self.tile)
+        return np.concatenate(xs), np.concatenate(ys)
 
     def get_module(self, model: Any) -> torch.nn.Module:
         obj = model
@@ -81,6 +129,21 @@ class VisualAdapter:
         """(x0, y0, x1, y1) of token i in normalised [0, 1] coordinates of the whole image."""
         r, c = self.token_cell(i)
         return c / self.cols, r / self.rows, (c + 1) / self.cols, (r + 1) / self.rows
+
+    def regions(self, target: int | None) -> tuple[VisualAdapter, np.ndarray]:
+        """Group neighbouring tokens into about `target` rectangular regions (None, or fewer
+        tokens than that: one region per token). Returns the adapter of the region grid and the
+        region index of every token. Grids that do not divide evenly get regions whose sizes
+        differ by at most one token per side."""
+        side = max(1, round(math.sqrt(self.rows * self.cols / target))) if target else 1
+        rows, cols = (max(1, round(n / side)) for n in (self.rows, self.cols))
+        if self.tile:
+            x, y = self.centers()
+            region = (y * rows).astype(int) * cols + (x * cols).astype(int)
+            return replace(self, rows=rows, cols=cols, tile=0, tiles=(0, 0)), region
+        r = np.arange(self.rows) * rows // self.rows
+        c = np.arange(self.cols) * cols // self.cols
+        return replace(self, rows=rows, cols=cols), (r[:, None] * cols + c[None, :]).ravel()
 
     def grid(self, values) -> Any:
         """A flat per-token vector reshaped to (rows, cols)."""
@@ -114,6 +177,16 @@ def adapter_for(model: Any) -> VisualAdapter:
                       "concatenated per token")
         return VisualAdapter(name=mtype, module_path="model.visual", rows=0, cols=0,
                              notes=notes, merge=cfg.vision_config.spatial_merge_size)
+    if mtype == "internvl":
+        v = cfg.vision_config
+
+        def one(x):  # config values may be [h, w]
+            return int(x[0]) if isinstance(x, list | tuple) else int(x)
+
+        return VisualAdapter(
+            name="internvl", module_path="model.multi_modal_projector", rows=0, cols=0,
+            notes="InternVL projector output: image tiles (row by row), then a thumbnail",
+            tile=int(one(v.image_size) // one(v.patch_size) * cfg.downsample_ratio))
     if mtype in ("smolvlm", "idefics3"):
         v = cfg.vision_config
         patches = v.image_size // v.patch_size
@@ -174,6 +247,9 @@ def check_pair_alignment(adapter: VisualAdapter, enc_clean: dict, enc_corr: dict
     g_c, g_x = enc_clean.get("image_grid_thw"), enc_corr.get("image_grid_thw")
     if g_c is not None and g_x is not None and not torch.equal(g_c, g_x):
         problems.append(f"image grids differ: {g_c.tolist()} vs {g_x.tolist()}")
+    t_c, t_x = (getattr(e, "tiles", None) for e in (enc_clean, enc_corr))
+    if t_c != t_x:
+        problems.append(f"image tiles differ: {t_c} vs {t_x}")
     for name, enc in (("clean", enc_clean), ("corrupted", enc_corr)):
         pam = enc.get("pixel_attention_mask")
         if pam is not None and not bool(pam.all()):
@@ -188,8 +264,8 @@ def check_pair_alignment(adapter: VisualAdapter, enc_clean: dict, enc_corr: dict
 
 def pack_output(output: Any) -> torch.Tensor:
     """The visual tokens of a connector output as one tensor (n_images, n_tokens, d)."""
-    if isinstance(output, torch.Tensor):
-        return output
+    if isinstance(output, torch.Tensor):  # several tiles of one image: one sequence
+        return output.reshape(1, -1, output.shape[-1])
     main = getattr(output, "pooler_output", None)
     if not isinstance(main, torch.Tensor) or main.dim() != 2:
         raise TypeError(f"cannot read visual tokens from {type(output).__name__}")
@@ -199,7 +275,7 @@ def pack_output(output: Any) -> torch.Tensor:
 def unpack_output(value: torch.Tensor, output: Any) -> Any:
     """Inverse of pack_output: `output` with its visual tokens replaced by `value`."""
     if isinstance(output, torch.Tensor):
-        return value
+        return value.reshape(output.shape)
     deep = getattr(output, "deepstack_features", None) or []
     parts = value[0].split([output.pooler_output.shape[-1], *(x.shape[-1] for x in deep)], -1)
     fields = dict(output.items()) | {"pooler_output": parts[0]}
@@ -215,6 +291,7 @@ class VisualHook:
     grad     replace the output by a detached clone that requires grad (a leaf), stored in
              self.value: d(metric)/d(value) is then exactly the gradient w.r.t. the visual tokens
              the language model consumes
+    force    replace the whole output by `source`, keeping its gradient (vision.py)
     patch    replace rows `tokens` (indices along the token axis, all images) by the same rows
              of `source`; the rest stays as computed. self.value is the patched output (detached)
 
@@ -223,18 +300,24 @@ class VisualHook:
 
     def __init__(self, module: torch.nn.Module, mode: str = "capture",
                  source: torch.Tensor | None = None, tokens: list[int] | None = None):
-        if mode not in ("capture", "grad", "patch"):
+        if mode not in ("capture", "grad", "patch", "force"):
             raise ValueError(f"unknown mode {mode!r}")
+        if mode == "force" and source is None:
+            raise ValueError("force mode needs source")
         if mode == "patch" and (source is None or tokens is None):
             raise ValueError("patch mode needs source and tokens")
         self.module, self.mode, self.source = module, mode, source
         self.tokens = None if tokens is None else torch.as_tensor(list(tokens), dtype=torch.long)
         self.value: torch.Tensor | None = None
+        self.widths: list[int] = []  # widths of the concatenated streams (DeepStack: several)
         self.calls = 0
         self._handle = None
 
     def _hook(self, module, args, output):
         value = pack_output(output)
+        self.widths = [value.shape[-1]] if isinstance(output, torch.Tensor) else [
+            x.shape[-1] for x in (output.pooler_output,
+                                  *(getattr(output, "deepstack_features", None) or []))]
         self.calls += 1
         if self.calls > 1:
             raise RuntimeError("connector ran more than once in one forward (several images?)")
@@ -244,6 +327,9 @@ class VisualHook:
         if self.mode == "grad":
             self.value = value.detach().clone().requires_grad_(True)
             return unpack_output(self.value, output)
+        if self.mode == "force":
+            self.value = self.source
+            return unpack_output(self.source, output)
         if self.source.shape != value.shape:
             raise ValueError(f"patch source shape {tuple(self.source.shape)} != output shape "
                              f"{tuple(value.shape)}")

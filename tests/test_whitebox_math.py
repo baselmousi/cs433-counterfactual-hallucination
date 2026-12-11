@@ -23,6 +23,7 @@ from interpretability.selection import (  # noqa: E402
     select_examples,
     step2_table,
 )
+from interpretability.vision import Vision  # noqa: E402
 
 # --- toy model: "connector" -> visual tokens -> readout ---------------------------------------
 
@@ -98,7 +99,7 @@ def test_attribution_scores_formula():
 def test_atp_is_exact_on_a_linear_model():
     model = Toy(linear=True)
     clean, corr = toy_inputs()
-    res = run_atp(model, model.connector, clean, corr)
+    res = run_atp(Vision(model, model.connector), clean, corr)
     with torch.no_grad():
         assert res.m_clean == pytest.approx(float(model(clean)), abs=1e-5)
         assert res.m_corr == pytest.approx(float(model(corr)), abs=1e-5)
@@ -112,7 +113,7 @@ def test_atp_is_exact_on_a_linear_model():
 def test_atp_gradient_is_wrt_visual_tokens_on_nonlinear_model():
     model = Toy(linear=False)
     clean, corr = toy_inputs()
-    res = run_atp(model, model.connector, clean, corr)
+    res = run_atp(Vision(model, model.connector), clean, corr)
     leaf = model.connector(corr["x"]).detach().requires_grad_(True)
     s = (model.W * leaf[0]).sum(-1)
     m = torch.tanh(s).sum() + 0.5 * torch.tanh(s[0] * s[-1])
@@ -139,7 +140,7 @@ def test_atp_fails_when_margin_ignores_visual_tokens():
 
     clean, corr = toy_inputs()
     with pytest.raises(RuntimeError):
-        run_atp(fwd, model.connector, clean, corr)
+        run_atp(Vision(fwd, model.connector), clean, corr)
 
 
 # --- hooks and patching -----------------------------------------------------------------------
@@ -202,6 +203,84 @@ def test_plan_interventions_contents():
     assert again == ivs  # seeded
 
 
+def test_averaged_gradient_accounts_for_the_whole_gap():
+    """On a nonlinear model one gradient misses part of the gap; the average along the path
+    from corrupted to clean accounts for all of it."""
+    model = Toy(linear=False)
+    clean, corr = toy_inputs()
+    vision = Vision(model, model.connector)
+    one, many = run_atp(vision, clean, corr, 1), run_atp(vision, clean, corr, 200)
+    assert many.completeness == pytest.approx(1, abs=1e-3)
+    assert abs(one.completeness - 1) > 0.02
+    assert one.delta == pytest.approx(many.delta)
+
+
+def test_regions_partition_the_image():
+    for rows, cols, target in ((27, 36, 100), (16, 16, 100), (39, 26, 100), (8, 8, 100)):
+        a = VisualAdapter("toy", "connector", rows, cols, "")
+        grid, of = a.regions(target)
+        sizes = np.bincount(of, minlength=grid.n_tokens)
+        assert len(of) == a.n_tokens and (sizes > 0).all()
+        assert 0.4 * target < grid.n_tokens < 2 * target
+        for t in range(a.n_tokens):  # the region of a token covers (about) its place
+            x0, y0, x1, y1 = a.cell_box(t)
+            u0, v0, u1, v1 = grid.cell_box(int(of[t]))
+            assert u0 - 1 / cols <= (x0 + x1) / 2 <= u1 + 1 / cols
+            assert v0 - 1 / rows <= (y0 + y1) / 2 <= v1 + 1 / rows
+    grid, of = VisualAdapter("toy", "connector", 27, 36, "").regions(100)
+    assert (grid.rows, grid.cols) == (9, 12) and (np.bincount(of) == 9).all()
+    grid, of = VisualAdapter("toy", "connector", 4, 5, "").regions(None)
+    assert of.tolist() == list(range(20)) and (grid.rows, grid.cols) == (4, 5)
+
+
+def test_patching_a_region_patches_all_its_tokens():
+    model = Toy(linear=True)
+    clean, corr = toy_inputs()
+    vision = Vision(model, model.connector)
+    res = run_atp(vision, clean, corr)
+    region_of = np.array([0, 0, 1, 1, 2, 2])
+    scores = np.bincount(region_of, weights=res.scores.numpy())
+    rows = run_interventions(vision, corr, res.v_corr, res.v_clean, scores, res.m_clean,
+                             res.m_corr, 0.0, {"group_sizes": [2]}, region_of=region_of)
+    assert {r["n_tokens"] for r in rows if r["kind"] == "top_single"} == {2}
+    for r in rows:  # linear model: the scores are exact, for every group
+        assert r["patch_effect"] == pytest.approx(r["predicted_effect"], abs=1e-4)
+    assert next(r for r in rows if r["kind"] == "all")["n_tokens"] == 6
+
+
+def test_padding_mask_finds_the_grey_bars(tmp_path):
+    from PIL import Image
+
+    from interpretability.run import _padding_mask, _padding_stats
+
+    img = np.full((120, 160, 3), 236, dtype=np.uint8)
+    img[:, 40:120] = np.random.default_rng(0).integers(0, 200, (120, 80, 3))
+    Image.fromarray(img).save(tmp_path / "bars.png")
+    mask = _padding_mask(tmp_path / "bars.png", VisualAdapter("t", "c", 3, 4, ""))
+    assert mask.reshape(3, 4).tolist() == [[True, False, False, True]] * 3
+    assert _padding_stats(mask, np.ones(12)) == (0.5, 0.5)
+    assert _padding_stats(mask, (~mask).astype(float)) == (0.5, 0.0)
+    Image.fromarray(img[:, 40:120]).save(tmp_path / "full.png")
+    none = _padding_mask(tmp_path / "full.png", VisualAdapter("t", "c", 3, 4, ""))
+    assert not none.any() and np.isnan(_padding_stats(none, np.ones(12))[0])
+
+
+def test_all_mode_subset(tmp_path):
+    pairs = _pairs(10)
+    chosen, table = select_examples(pairs, {"mode": "all"}, "tf_v1", None, tmp_path)
+    assert len(chosen) == 20 and table["selected"].all()
+    chosen, table = select_examples(pairs, {"mode": "all", "n_examples": 6}, "tf_v1", None,
+                                    tmp_path)
+    assert len(chosen) == 6 == table["selected"].sum()
+    assert [e.pair_id for e in chosen[::2]] == [e.pair_id for e in chosen[1::2]]  # both sides
+    assert chosen[0].pair_id == "p-1" and chosen[-1].pair_id == "p-10"
+    for p in pairs[:4]:
+        p["set"] = "batch1"
+    chosen, _ = select_examples(pairs, {"mode": "all", "n_examples": {
+        "pilot": 4, "batch1": 100}}, "tf_v1", None, tmp_path)
+    assert [e.pair["set"] for e in chosen].count("batch1") == 8 and len(chosen) == 12
+
+
 def test_random_controls_differ_between_examples():
     scores = np.arange(256, dtype=float)
 
@@ -219,8 +298,9 @@ def test_random_controls_differ_between_examples():
 def test_full_patch_recovers_clean_margin_on_toy():
     model = Toy(linear=False)
     clean, corr = toy_inputs()
-    res = run_atp(model, model.connector, clean, corr)
-    rows = run_interventions(model, model.connector, corr, res.v_clean, res.scores.numpy(),
+    res = run_atp(Vision(model, model.connector), clean, corr)
+    rows = run_interventions(Vision(model, model.connector), corr, res.v_corr,
+                             res.v_clean, res.scores.numpy(),
                              res.m_clean, res.m_corr, min_delta=0.0,
                              opts={"group_sizes": [2]})
     full = next(r for r in rows if r["kind"] == "all")
@@ -537,13 +617,14 @@ def test_single_image_scores_are_gradient_times_image_minus_grey():
     exact on a linear model, and greying out every token reaches m(grey)."""
     model = Toy(linear=True)
     grey, img = toy_inputs(seed=3)
-    res = run_atp(model, model.connector, grey, img)
+    res = run_atp(Vision(model, model.connector), grey, img)
     s = -res.scores
     with torch.no_grad():
         v_img, v_grey = model.connector(img["x"]), model.connector(grey["x"])
     expected = (model.W * (v_img - v_grey)[0]).sum(-1)
     assert torch.allclose(s, expected, atol=1e-5)
-    rows = run_interventions(model, model.connector, img, res.v_clean, res.scores.numpy(),
+    rows = run_interventions(Vision(model, model.connector), img, res.v_corr,
+                             res.v_clean, res.scores.numpy(),
                              res.m_clean, res.m_corr, 0.0, {"group_sizes": [2]})
     full = next(r for r in rows if r["kind"] == "all")
     assert full["m_patched"] == pytest.approx(res.m_clean, abs=1e-5)  # = m(grey)

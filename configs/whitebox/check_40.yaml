@@ -1,0 +1,22 @@
+# Quick check of the method on 40 examples spread over the dataset, before a full all_pairs run.
+#   bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/check_40.yaml qwen2_5_vl_7b
+# Look at summary.csv: *_padding well below 1, and *_box_excess above 0.
+run_id: check40_{model}
+dataset: data/final/pairs.jsonl
+prompt_id: tf_v1
+selection:
+  mode: all
+  n_examples: {pilot: 20, batch1: 20}   # only pilot pairs have the annotators' boxes
+  step2_run: auto:full             # adds the Step 2 categories if that run exists
+analysis:
+  modes: [single_image]            # each image on its own, with each of the pair's statements
+  method: occlusion                # measured: replace one image region at a time
+  level: pixels                    # in the picture itself, not in the model's visual tokens
+  reference: blur                  # by a blurred version of the same image
+  regions: 60                      # about 60 regions per image
+  patching: {n_top_single: 0, n_negative_single: 0, group_fracs: [0.05, 0.1, 0.2],
+             n_random_groups: 2, n_random_single: 0, n_low_single: 0, seed: 0}
+  min_delta: 1.0
+  save_activations: false
+  check_generate: 10               # compare the first 10 examples with Step 2's scoring
+  figures: true

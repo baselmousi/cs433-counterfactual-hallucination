@@ -19,6 +19,9 @@ selection:
     - {pair_id: v4-30, direction: B}
     - {pair_id: v4-69, direction: A}     # Catholic rosary vs Islamic tasbih
 analysis:
+  method: gradient                 # Attribution Patching on the visual tokens
+  level: tokens
+  reference: grey
   modes: [contrastive, single_image]   # contrastive: other image <- matching image tokens;
                                      # single_image: each image <- grey-image tokens
   min_delta: 0.5                   # lower than the GPU configs (1.0) so the tiny model exercises recovery

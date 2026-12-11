@@ -20,6 +20,9 @@ selection:
     - {pair_id: v4-93, direction: A}
     - {pair_id: v4-93, direction: B}
 analysis:
+  method: gradient                 # Attribution Patching on the visual tokens
+  level: tokens
+  reference: grey
   modes: [contrastive, single_image]   # contrastive: other image <- matching image tokens;
                                      # single_image: each image <- grey-image tokens
   min_delta: 1.0                   # |m_clean - m_corr| below this: recovery is NaN, flagged

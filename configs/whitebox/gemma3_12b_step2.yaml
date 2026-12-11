@@ -16,6 +16,9 @@ selection:
   one_direction_per_pair: false
   seed: 0
 analysis:
+  method: gradient                 # Attribution Patching on the visual tokens
+  level: tokens
+  reference: grey
   modes: [contrastive, single_image]   # contrastive: other image <- matching image tokens;
                                      # single_image: each image <- grey-image tokens
   min_delta: 1.0

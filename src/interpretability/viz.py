@@ -47,10 +47,10 @@ MANY = 40  # more examples than this: individual points and labels give way to d
 KIND_COLORS = {"top_single": "#d62728", "neg_single": "#1f77b4", "top_group": "#ff7f0e",
                "random_group": "#7f7f7f", "random_single": "#bcbd22", "low_single": "#17becf",
                "all": "#2ca02c"}
-KIND_LABELS = {"top_single": "top token", "neg_single": "opposing token",
-               "top_group": "top-k group", "random_group": "random group",
-               "random_single": "random token", "low_single": "low-score token",
-               "all": "all tokens"}
+KIND_LABELS = {"top_single": "top region", "neg_single": "opposing region",
+               "top_group": "top group", "random_group": "random group",
+               "random_single": "random region", "low_single": "low-score region",
+               "all": "whole image"}
 CAT_COLORS = {"correct": "#2ca02c", "false_accept": "#d62728", "false_reject": "#9467bd",
               "inverted": "#8c564b", "unparsed": "#7f7f7f", "unknown": "#1f77b4"}
 ROLE_COLORS = {"matching": "#2ca02c", "other": "#d62728"}
@@ -203,7 +203,7 @@ def _k_label(k: float, key: str) -> str:
 
 
 def _k_axis_label(key: str) -> str:
-    return "tokens replaced  [%]" if key == "frac" else "tokens replaced"
+    return "image replaced  [%]" if key == "frac" else "regions replaced"
 
 
 def _k_curve(ax, patch: pd.DataFrame, m_base: float, col: str, color: str, name: str = ""):
@@ -215,9 +215,9 @@ def _k_curve(ax, patch: pd.DataFrame, m_base: float, col: str, color: str, name:
     full = patch.loc[patch["kind"] == "all", col].tolist()
     n = len(top) + 1
     ax.plot(range(n + len(full)), [m_base, *top, *full], "o-", color=color, lw=2,
-            label=f"{name}top-k tokens")
+            label=f"{name}top regions")
     ax.plot(range(n), [m_base, *rnd], "s:", color=color, alpha=0.5, lw=1.8,
-            label=f"{name}random k tokens")
+            label=f"{name}random regions")
     ax.set_xticks(range(n + len(full)), ["0", *(_k_label(k, key) for k in top.index),
                                          *["all"] * len(full)])
     ax.set_xlabel(_k_axis_label(key))
@@ -282,9 +282,9 @@ def _concentration_curve(ax, scores: np.ndarray, color: str, title: str):
     ax.plot([0, n], [0, 100], color="grey", ls="--", lw=1)
     ax.set_xlim(0, n)
     ax.set_ylim(0, 102)
-    ax.set_xlabel("number of tokens (largest first)")
+    ax.set_xlabel("number of regions (largest first)")
     ax.set_ylabel("share of total |score|  [%]")
-    ax.set_title(f"{title}\n50% in {k50} of {n} tokens")
+    ax.set_title(f"{title}\n50% in {k50} of {n} regions")
 
 
 # --- per-example: contrastive -----------------------------------------------------------------
@@ -339,7 +339,7 @@ def plot_contrastive(out: Path, root: Path, info: dict[str, Any], pair: dict,
     fig, axes = plt.subplots(1, 3, figsize=(16, 6), layout="constrained")
     fig.suptitle(_header(info, "Contrastive, validation"), weight="bold")
     handles = _pred_vs_actual(axes[0], patch, "Predicted vs measured")
-    _ranked_bars(axes[1], adapter, scores, "Strongest tokens", "AtP score  [nats]")
+    _ranked_bars(axes[1], adapter, scores, "Strongest regions", "AtP score  [nats]")
     _concentration_curve(axes[2], scores, "#ff7f0e", "Concentration")
     fig.legend(handles=handles, loc="outside lower center", ncol=4, frameon=False)
     p2 = _save(fig, out / "contrastive_validation.png")
@@ -354,7 +354,7 @@ def plot_single_image(out: Path, root: Path, info: dict[str, Any], pair: dict,
     roles = [r for r in ("matching", "other") if r in single]
     vmax = _map_vmax(*[single[r]["support"] for r in roles])
     fig = plt.figure(figsize=(15, 4.3 * len(roles) + 1.2), layout="constrained")
-    fig.suptitle(_header(info, "Single image vs grey"), weight="bold")
+    fig.suptitle(_header(info, "Single image"), weight="bold")
     left, right = fig.subfigures(1, 2, width_ratios=[1.6, 1], wspace=0.04)
     ax = left.subplots(len(roles), 2, squeeze=False)
     for i, role in enumerate(roles):
@@ -366,7 +366,7 @@ def plot_single_image(out: Path, root: Path, info: dict[str, Any], pair: dict,
                      "lime" if role == "matching" else "orange")
         _map_panel(ax[i][1], img, s["support"], grid, vmax,
                    [int(t) for t in s["order"][:5]],
-                   f"Support, image effect {_fmt(s['effect'])} nats")
+                   f"Support for \"True\", image effect {_fmt(s['effect'])} nats")
     _colorbar(left, ax[:, :], vmax, "support score  [nats]")
 
     m_grey = single[roles[0]]["m_grey"]
@@ -378,19 +378,19 @@ def plot_single_image(out: Path, root: Path, info: dict[str, Any], pair: dict,
     for role in roles:
         s = single[role]
         _k_curve(ax_k, s["patch"], s["m_image"], "m_ablated", ROLE_COLORS[role], f"{role}: ")
-    ax_k.axhline(m_grey, color="#999", ls="--", lw=1.2, label="grey image")
-    ax_k.set_title("Margin after greying out")
+    ax_k.set_title("Margin after " + {"blur": "blurring"}.get(
+        info.get(f"si_{roles[0]}_reference"), "greying out"))
     _legend_below(ax_k)
     p1 = _save(fig, out / "single_image_map.png")
 
     fig, axes = plt.subplots(len(roles), 3, figsize=(15, 5.2 * len(roles) + 1),
                              layout="constrained", squeeze=False)
-    fig.suptitle(_header(info, "Single image vs grey, validation"), weight="bold")
+    fig.suptitle(_header(info, "Single image, validation"), weight="bold")
     for row, role in zip(axes, roles, strict=True):
         s = single[role]
         name = f"{role.capitalize()} image"
         handles = _pred_vs_actual(row[0], s["patch"], f"{name}: predicted vs measured")
-        _ranked_bars(row[1], s.get("adapter", adapter), s["support"], f"{name}: strongest tokens",
+        _ranked_bars(row[1], s.get("adapter", adapter), s["support"], f"{name}: strongest regions",
                      "support score  [nats]")
         _concentration_curve(row[2], s["support"], ROLE_COLORS[role], f"{name}: concentration")
     fig.legend(handles=handles, loc="outside lower center", ncol=4, frameon=False)
@@ -407,7 +407,7 @@ def _by_k(patch: pd.DataFrame, kind: str, col: str) -> pd.DataFrame:
     return g.pivot_table(index="example_id", columns=_k_column(patch), values=col)
 
 
-def _recovery_panel(ax, patch, col, title, ylabel, color) -> None:
+def _recovery_panel(ax, patch, col, title, ylabel, color, scale=100.0) -> None:
     top, rnd = _by_k(patch, "top_group", col), _by_k(patch, "random_group", col)
     ax.set_title(f"{title} (n = {len(top)})")
     key = _k_column(patch)
@@ -423,13 +423,14 @@ def _recovery_panel(ax, patch, col, title, ylabel, color) -> None:
     for tab, col_, mk, lab in ((rnd, "#7f7f7f", "s", "random k"), (top, color, "o", "top-k")):
         if len(tab) <= MANY:
             for _, row in tab.iterrows():
-                ax.plot(xs, [0, *(100 * row.to_numpy())], color=col_, alpha=0.25, lw=1)
+                ax.plot(xs, [0, *(scale * row.to_numpy())], color=col_, alpha=0.25, lw=1)
         else:  # the middle half of the examples
-            lo, hi = (100 * tab.quantile(q).to_numpy() for q in (0.25, 0.75))
+            lo, hi = (scale * tab.quantile(q).to_numpy() for q in (0.25, 0.75))
             ax.fill_between(xs, [0, *lo], [0, *hi], color=col_, alpha=0.2, lw=0)
-        ax.plot(xs, [0, *(100 * tab.median().to_numpy())], marker=mk, color=col_, lw=2.5,
+        ax.plot(xs, [0, *(scale * tab.median().to_numpy())], marker=mk, color=col_, lw=2.5,
                 label=f"{lab} (median)")
-    ax.axhline(100, color="black", ls="--", lw=0.8)
+    if scale == 100:
+        ax.axhline(100, color="black", ls="--", lw=0.8)
     ax.axhline(0, color="black", lw=0.6)
     ax.set_xticks(list(xs), ["0", *(_k_label(k, key) for k in ks)])
     _legend_below(ax)
@@ -553,8 +554,8 @@ def plot_aggregate(out: Path, examples: pd.DataFrame, patch: pd.DataFrame,
                 _recovery_panel(ax, p, "recovery", "Contrastive", "margin gap recovered  [%]",
                                 "#ff7f0e")
             else:
-                _recovery_panel(ax, p, "evidence_removed_frac", f"{tag.capitalize()} image",
-                                "image effect removed  [%]", ROLE_COLORS[tag])
+                _recovery_panel(ax, p, "patch_effect", f"{tag.capitalize()} image, regions removed",
+                                "change of margin m  [nats]", ROLE_COLORS[tag], scale=1.0)
         paths.append(_save(fig, out / "recovery_vs_k.png"))
 
     # 4. concentration of the scores by behavioural category
@@ -570,7 +571,7 @@ def plot_aggregate(out: Path, examples: pd.DataFrame, patch: pd.DataFrame,
             _strip(ax, {k: 100 * ok.loc[ok["category"] == k, c] for k in cats}, CAT_COLORS)
             ax.set_title(t)
         axes[0][0].set_ylim(bottom=0)
-        axes[0][0].set_ylabel("tokens holding 50% of score  [%]")
+        axes[0][0].set_ylabel("regions holding 50% of score  [%]")
         paths.append(_save(fig, out / "evidence_concentration.png"))
 
     # 5. rationale boxes
@@ -619,10 +620,10 @@ def _summary_curve(ax, rows: pd.DataFrame, mode: str, color: str, name: str) -> 
         frac = r["k"].max() <= 1
         x = [0, *(r["k"] * (100 if frac else 1))]
         ax.plot(x, [0, *r["value"]], marker="o", ls=ls, color=color, alpha=alpha, lw=2,
-                label=f"{name}{'top-scoring' if kind == 'top' else 'random'} tokens")
+                label=f"{name}{'top-scoring' if kind == 'top' else 'random'} regions")
         ax.fill_between(x, [0, *r["ci_low"]], [0, *r["ci_high"]], color=color, alpha=0.15, lw=0)
         ax.set_xticks(x, [f"{v:.3g}" for v in x])
-        ax.set_xlabel("tokens replaced  [%]" if frac else "tokens replaced")
+        ax.set_xlabel("image replaced  [%]" if frac else "regions replaced")
         drawn = True
     ax.axhline(0, color="black", lw=0.6)
     return drawn
@@ -644,7 +645,7 @@ def plot_summary(out: Path, df: pd.DataFrame, table: pd.DataFrame, title: str) -
     out.mkdir(parents=True, exist_ok=True)
     rows = table[table["group"] == "all"]
     by = rows.set_index("metric")
-    fig, axes = plt.subplots(2, 3, figsize=(17, 10), layout="constrained")
+    fig, axes = plt.subplots(2, 4, figsize=(22, 10), layout="constrained")
     fig.suptitle(f"{title} · {len(df)} examples, {df['pair_id'].nunique()} pairs", weight="bold")
 
     ax = axes[0][0]
@@ -688,12 +689,20 @@ def plot_summary(out: Path, df: pd.DataFrame, table: pd.DataFrame, title: str) -
     ax.set_ylabel("examples")
 
     ax = axes[1][0]
-    if _summary_curve(ax, rows, "contrastive", "#ff7f0e", ""):
+    same = df["same_image_map_corr"].dropna() if "same_image_map_corr" in df else df[[]]
+    if (rows["mode"] == "contrastive").any():
+        _summary_curve(ax, rows, "contrastive", "#ff7f0e", "")
         _legend_below(ax)
+        ax.set_ylabel("margin gap recovered  [%]")
+        ax.set_title("Patching in the matching image")
+    elif len(same):
+        ax.hist(same, bins=np.linspace(-1, 1, 21), color="#6baed6")
+        ax.axvline(same.median(), color="black", ls="--", lw=1.2)
+        ax.set_xlabel("correlation of an image's maps under its two statements")
+        ax.set_ylabel("images")
+        ax.set_title(f"Same evidence for both cultures? median {same.median():.2f}")
     else:
         _no_data(ax)
-    ax.set_ylabel("margin gap recovered  [%]")
-    ax.set_title("Patching in the matching image")
 
     ax = axes[1][1]
     if any([_summary_curve(ax, rows, role, ROLE_COLORS[role], f"{role}: ")
@@ -701,8 +710,8 @@ def plot_summary(out: Path, df: pd.DataFrame, table: pd.DataFrame, title: str) -
         _legend_below(ax)
     else:
         _no_data(ax)
-    ax.set_ylabel("image effect removed  [%]")
-    ax.set_title("Greying out one image")
+    ax.set_ylabel("change of margin m  [nats]")
+    ax.set_title("Removing parts of one image")
 
     ax = axes[1][2]
     colors = {"contrastive": "#ff7f0e", **ROLE_COLORS}
@@ -713,6 +722,29 @@ def plot_summary(out: Path, df: pd.DataFrame, table: pd.DataFrame, title: str) -
     else:
         _no_data(ax)
     ax.set_ylim(-1.05, 1.05)
-    ax.set_ylabel("Spearman ρ, predicted vs measured")
-    ax.set_title("Reliability of the heatmaps")
+    ax.set_ylabel("Spearman ρ, sum of parts vs whole")
+    ax.set_title("Do region effects add up?")
+
+    # do the heatmaps point at the right places? blank padding: 0 is ideal, 1 is chance
+    ax = axes[0][3]
+    modes = [m for m in MODES if f"{m}_padding" in df and df[f"{m}_padding"].notna().any()]
+    if modes:
+        _boxes(ax, [df[f"{m}_padding"].dropna() for m in modes], [colors[m] for m in modes],
+               [MODES[m] for m in modes])
+        ax.axhline(1, color="black", ls="--", lw=1)
+        ax.set_ylim(bottom=0)
+    else:
+        _no_data(ax)
+    ax.set_ylabel("score on padding  [1 = chance, 0 = ideal]")
+    ax.set_title("Score wasted on blank padding")
+
+    ax = axes[1][3]
+    modes = [m for m in MODES if f"{m}_box_excess" in df and df[f"{m}_box_excess"].notna().any()]
+    if modes:
+        _boxes(ax, [df[f"{m}_box_excess"].dropna() for m in modes], [colors[m] for m in modes],
+               [MODES[m] for m in modes])
+    else:
+        _no_data(ax)
+    ax.set_ylabel("score in rationale boxes, above chance  [% points]")
+    ax.set_title("Agreement with human evidence")
     return _save(fig, out / "summary.png")

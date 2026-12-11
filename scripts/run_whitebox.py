@@ -27,6 +27,8 @@ def main():
                     help="configs/models name, e.g. qwen3_vl_8b (for the all_models configs)")
     ap.add_argument("--resume", action="store_true",
                     help="continue an existing run directory (finished examples are skipped)")
+    ap.add_argument("--shard", default=None, metavar="I/N",
+                    help="run only part I of N (one GPU each, same run directory; with --resume)")
     ap.add_argument("--max-examples", type=int, default=None,
                     help="only the first N selected examples")
     ap.add_argument("--device", default=None, help="override the device (cpu, cuda, mps)")
@@ -48,7 +50,7 @@ def main():
     if args.config is None:
         ap.error("a config is required (or --summary / --figures-only RUN_DIR)")
     s = run_whitebox(args.config, resume=args.resume, max_examples=args.max_examples,
-                     device=args.device, model=args.model)
+                     device=args.device, model=args.model, shard=args.shard)
     print(f"\nwhite-box run {s['run_id']} -> {s['run_dir']} [{s['status']}] {s['counts']}")
 
 

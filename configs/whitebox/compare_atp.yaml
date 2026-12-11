@@ -1,0 +1,25 @@
+# Cross-model comparison, 70 pairs x 2 statements: Attribution Patching on the visual tokens.
+# compare_blur.yaml and compare_atp.yaml use the same examples and regions.
+#   bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/compare_atp.yaml all
+#   python scripts/compare_whitebox.py        (afterwards: comparison.csv, comparison.png)
+run_id: compare_atp_{model}
+dataset: data/final/pairs.jsonl
+prompt_id: tf_v1
+selection:
+  mode: all
+  n_examples: {pilot: 40, batch1: 100}   # 20 + 50 pairs; only pilot pairs have boxes
+  step2_run: auto:full             # adds the Step 2 categories if that run exists
+analysis:
+  modes: [contrastive, single_image]   # other image <- matching image; each image <- grey image
+  method: gradient                 # Attribution Patching, then actual patching of some regions
+  level: tokens                    # on the visual tokens the language model reads
+  reference: grey
+  ig_steps: 5                      # gradient averaged over 5 points (1: plain AtP)
+  regions: 60                      # the same regions as compare_blur.yaml
+  patching: {n_top_single: 3, n_negative_single: 1, group_fracs: [0.05, 0.1, 0.2],
+             n_random_groups: 2, n_random_single: 4, n_low_single: 0, seed: 0}
+  min_delta: 1.0
+  save_activations: false
+  check_generate: 10               # compare the first 10 examples with Step 2's scoring
+  figures: true
+  example_figures: 20

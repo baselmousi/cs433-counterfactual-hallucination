@@ -11,7 +11,8 @@ identical by construction (checked again in run.py, token by token). Example ids
 "<pair_id>__desc<A|B>__<prompt_id>" (file-system safe); the Step 2 item_ids are kept with them.
 
 Selection modes:
-  all     every pair and both directions (optionally only some dataset parts, `sets`).
+  all     every pair and both directions (optionally only some dataset parts, `sets`,
+          and/or an evenly spread subset: `n_examples`, a number or {set: number}).
   manual  a list of {pair_id, direction} from the config (fallback while Step 2 has not run).
           If a Step 2 run is also given, its behaviour is attached for information.
   step2   from a finished Step 2 run (results/<run_id>/plan.jsonl + results.jsonl, read with
@@ -207,7 +208,18 @@ def select_examples(pairs: list[dict], sel: dict[str, Any], prompt_id: str,
         keep = table["set"].isin(sets) if sets else pd.Series(True, index=table.index)
         ids = set(table.loc[keep, "example_id"])
         chosen = [e for e in examples.values() if e.example_id in ids]
-        table["reason"] = np.where(keep, "all pairs", "excluded: set")
+        if sel.get("n_examples"):  # an evenly spread subset of pairs, both directions
+            want = sel["n_examples"]
+            kept: set[str] = set()
+            for part, n in (want if isinstance(want, dict) else {None: want}).items():
+                ids_ = list(dict.fromkeys(e.pair_id for e in chosen
+                                          if part is None or e.pair.get("set") == part))
+                k = min(max(1, round(n / 2)), len(ids_))
+                kept |= {ids_[i] for i in np.linspace(0, len(ids_) - 1, k).round().astype(int)}
+            chosen = [e for e in chosen if e.pair_id in kept]
+            ids = {e.example_id for e in chosen}
+            keep = table["example_id"].isin(ids)
+        table["reason"] = np.where(keep, "all pairs", "excluded: set or subset")
     elif mode == "step2":
         if s2 is None:
             raise ValueError("selection.mode step2 needs selection.step2_run")

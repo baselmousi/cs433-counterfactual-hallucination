@@ -11,14 +11,14 @@ tokens.
 
 ## 1. Models
 
-Every experiment runs on every Qwen model of Step 2 and on Gemma 3 12B, with one config and
-`--model <name>`:
+Every experiment runs on every Step 2 model, with one config and `--model <name>`:
 
 | `--model` | visual tokens (1600x1200 image) | where they are read and patched |
 |---|---|---|
-| `gemma3_12b` | 256 (16x16, image squashed) | `model.multi_modal_projector` output |
+| `gemma3_4b`, `gemma3_12b` | 256 (16x16, image squashed) | `model.multi_modal_projector` output |
 | `qwen2_5_vl_3b`, `qwen2_5_vl_7b`, `qwen2_5_vl_32b` | 972 (27x36, aspect ratio kept) | `model.visual` output |
-| `qwen3_vl_4b`, `qwen3_vl_8b`, `qwen3_vl_32b`, `qwen3_vl_30b_a3b` | 972 (27x36) | `model.visual` output, main stream + DeepStack streams together |
+| `qwen3_vl_2b`, `qwen3_vl_4b`, `qwen3_vl_8b`, `qwen3_vl_32b`, `qwen3_vl_30b_a3b` | 972 (27x36) | `model.visual` output, main stream + DeepStack streams together |
+| `internvl3_5_8b`, `internvl3_5_14b` | 1280 (2x2 tiles of 16x16 + thumbnail) | `model.multi_modal_projector` output, a place's tile and thumbnail tokens together |
 
 The contrastive mode needs both images of a pair on the same token grid: always the case for
 Gemma, and for Qwen on all 374 Batch 1 pairs but only 1 of the 47 pilot pairs (the others are
@@ -36,8 +36,6 @@ models, use Batch 1 pairs, as `all_models_*.yaml` do, and compare groups of toke
 | intervention point | one module: `model.model.multi_modal_projector` output, (1, 256, 3840) |
 | token alignment | **native**: every image is squashed to 896x896, SigLIP gives 64x64 patches, the projector average-pools them 4x4 into a fixed 16x16 grid. Token *i* covers the same normalised region of every image, with exactly the Step 2 preprocessing |
 | gradients | plain PyTorch autograd through the language model to the projector output |
-
-InternVL3.5 is not supported: it tiles images by aspect ratio.
 
 Alternative, only if 12B behaves too poorly to be interesting: **Gemma 3 27B**
 (`gemma3_27b`, A100 80 GB), same architecture and code path; change `model:` in the config.
@@ -61,59 +59,46 @@ pixel tensors have the same shape. Only the image differs. Example id:
 
 **Metric.** `m = LSE(z[True ids]) - LSE(z[False ids])` on the logits `z` of the last prompt
 position, with the Step 2 answer ids (`"True"`/`" True"`, `"False"`/`" False"`, single tokens,
-from `benchmark.backends.hf.answer_token_ids`). This equals Step 2's
-`logprob_true - logprob_false` exactly (the log-softmax normaliser cancels) and reduces to
-`logit(True) - logit(False)` with one spelling per word. No sampling. Each run also recomputes
-the margin through Step 2's own path (`generate` + first-step logits) and flags any difference
-(`forward_vs_generate_margin_*`); when Step 2 results exist, `step2_minus_step3_m_*` compares
-with the stored numbers. `delta_m = m_clean - m_corr`.
+from `benchmark.backends.hf.answer_token_ids`): Step 2's `logprob_true - logprob_false`. No
+sampling. The answer logits are computed in float32: the models' own bfloat16 logits move in
+steps of about 0.125, which hid the effect of small patches in the first Qwen2.5-VL-7B run. Step 2
+margins carry that rounding, so the two agree to about 0.1-0.2 (`step2_minus_step3_m_*`; flag
+`forward_vs_generate_margin_*` beyond 0.3 or 5%). `delta_m = m_clean - m_corr`.
 
-**Attribution Patching** (`atp.py`). Clean forward: capture `V_clean` (detached). Corrupted
-forward: the hook replaces the projector output by a detached copy that requires grad, a leaf
-`V_corr` of the graph; `m_corr.backward()` gives `g = dm_corr/dV_corr`. Model in `eval()`, all
-parameters frozen, no `inference_mode`. The run fails if the gradient is missing, non-finite or
-zero. Then
+### Current method: measured occlusion maps
 
-    A_i = sum_d g[i, d] * (V_clean[i, d] - V_corr[i, d])
+For one image and one statement: cut the picture into about 60 regions, replace one region at a
+time by a **blurred** copy of itself, run the model, and record how much the margin drops. That
+drop is the region's support for "True". Nothing is estimated. Config: `method: occlusion`,
+`level: pixels`, `reference: blur`, `modes: [single_image]`.
 
-the first-order estimate of the margin change when token *i* is set to its clean value. Signs
-are kept. Tokens are ranked by `s * A_i`, `s = sign(delta_m)`: "top" = predicted to move the
-margin towards its clean value.
+* Each of the pair's images is analysed with its own statement ("matching") and with the other
+  culture's ("other"), so every image gets two maps. `same_image_map_corr` (summary.csv) compares
+  them: near 1, the model looks at the same places whichever culture is claimed; low, its
+  evidence depends on the culture.
+* Then groups of regions are replaced together: the top 5, 10, 20% and random ones; and the
+  whole image (must give the blurred image's margin, flag `full_ablation_mismatch`).
+* Checks in summary.csv: `*_padding`, score density on blank grey bars (1 = like the picture, 0 =
+  none; low is necessary, not sufficient: blurring a blank area barely changes it);
+  `*_box_excess`, score inside the annotators' boxes above chance (pilot pairs only).
 
-**Activation patching** (`patching.py`), from the corrupted run, at the same hook: replace rows by
-their clean values, keep the rest corrupted, run the model.
-`patch_effect = m_patched - m_corr`, `recovery = patch_effect / delta_m` (NaN and flag
-`low_separation` when `|delta_m| < min_delta`, default 1 nat). Interventions: top-5 single
-tokens, 2 most negative tokens, top-k groups with size-matched random groups (5 draws per size, different
-for every example), 5
-random single tokens, 3 lowest-|A| tokens, and all 256 tokens (must reproduce `m_clean`; flag
-`full_patch_mismatch` otherwise). About 35 forwards per analysed image, not exhaustive.
+### Why not Attribution Patching on visual tokens
 
-**Single-image mode** (`analysis.modes: [..., single_image]`, `run.run_single_image`). The
-contrastive mode explains the *difference* between the two images. The single-image mode
-explains each image's decision **on its own**, with the same statement, against a neutral
-reference: a grey image of the same size (Step 2's `blank` condition, `hf.GREY`). It runs for
-the matching image (statement true) and for the other image (statement false), independently.
+That was the first method (`method: gradient`, `level: tokens`; still available:
+`check_40_atp.yaml`, `sample_200_atp.yaml`, same examples as the configs without `_atp`). On all 842
+examples of Qwen2.5-VL-7B it ran correctly, but its maps did not show where the evidence is: blank
+padding scored about 1.1 times as much as the picture, the annotators' boxes were at chance.
+Reason, checked on SmolVLM: the vision encoder stores information about the whole picture in
+tokens of blank areas, so a token's position is not where its content comes from. Averaging
+gradients made the scores add up (completeness 1.0 instead of -2.7 to 4.4) but left padding at
+1.9 times chance. Gradients on pixels were too noisy to use, and grey patches upset the model
+even on blank areas, hence blur.
 
-* `m_image`, `m_grey`; **image effect** = `m_image - m_grey` (how far the image moves the answer
-  compared with showing nothing informative). `m_text_only` (no image at all, Step 2's
-  `text_only`) gives the language prior.
-* Support score, same AtP machinery with the grey tokens as the reference:
-
-      S_i = sum_d (dm/dV_image)[i, d] * (V_image[i, d] - V_grey[i, d])
-
-  the first-order contribution of token *i*'s image content to `m`. **Red (S_i > 0) pushes the
-  answer towards True, blue towards False.** `Σ S_i` estimates the image effect.
-* Causal check (ablation): replace the top-k tokens (and random k as control) by their grey-image
-  values in the real-image run; `evidence_removed_frac = (m_ablated - m_image) / (m_grey -
-  m_image)`. Replacing all tokens must give `m_grey` (flag `si_<role>_full_ablation_mismatch`).
-  "Top" = tokens carrying the most evidence in the direction of the image effect.
-
-Use it to ask, for example: in a false acceptance, which regions of the wrong image push towards
-True? Does the matching image's evidence fall inside its rationale boxes? The grey reference has
-limits: grey is itself an input the model reacts to (see `m_grey`), and greying a token is an
-out-of-distribution intervention, so the ablation effects are upper bounds on "how much the model
-needs this token".
+`atp.py`: `A_i = sum_d g[i, d] * (V_clean[i, d] - V_corr[i, d])`, `g` the gradient of `m`
+w.r.t. the visual tokens, averaged over `ig_steps` points between the two images.
+`patching.py`: `patch_effect = m_patched - m_base`, `recovery = patch_effect / (m_source -
+m_base)` (NaN and flag `low_separation` under 1 nat). `modes: [contrastive]` patches the matching
+image into the other one's run instead of using a reference.
 
 **Alignment checks.** Per example: identical `input_ids`, same pixel shapes, no padding, exactly
 256 placeholders; otherwise the example is `not_aligned` and skipped (recorded, never compared).
@@ -148,7 +133,7 @@ One-off, after `setup_env.sh` (it does not install matplotlib, and a `uv sync` w
 torch swap):
 
 ```bash
-uv pip install "matplotlib==3.11.2"
+uv pip install "matplotlib==3.11.2" accelerate
 ```
 
 All models at once, one job per model (`kuma`: the models that fit an L40S; `qcri`: all eight):
@@ -162,6 +147,25 @@ bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/all_models_step2.yaml
 bash scripts/slurm/queue_whitebox.sh qcri configs/whitebox/all_models_manual.yaml qwen3_vl_32b qwen2_5_vl_32b
 ```
 
+**Compare every model and both methods** (70 pairs, same examples and regions):
+
+```bash
+WB_TEST=1 bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/compare_blur.yaml all  # 4 examples each
+bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/compare_blur.yaml all
+bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/compare_atp.yaml all
+python3 scripts/whitebox_status.py compare     # progress and errors
+uv run --extra hf --extra whitebox python scripts/compare_whitebox.py   # comparison.csv / .png
+```
+
+**Check the method first** on 40 examples, and look at `*_padding` and `*_box_excess` in
+`summary.csv`; then 200 examples per model (all 47 pilot pairs, which have the annotators' boxes,
+and 53 Batch 1 pairs), split over 4 GPUs:
+
+```bash
+bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/check_40.yaml qwen2_5_vl_7b
+WB_SHARDS=4 bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/sample_200.yaml all
+```
+
 Every pair of the dataset (421 pairs x 2 statements = 842 examples, 24 h limit, no Step 2 results
 needed), with the dataset-level summary and the run's timing:
 
@@ -170,11 +174,14 @@ bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/all_pairs.yaml qwen2_
 WB_TIME=48:00:00 bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/all_pairs.yaml gemma3_12b
 ```
 
+`WB_SHARDS=4` in front splits each model's run over 4 jobs (4 GPUs). They share one run directory;
+the last to finish writes the summary.
+
 A job that hits its time limit loses nothing: submit it again to continue, or look at what it has
 so far (no GPU, no model) with
 `uv run --frozen --extra hf python scripts/run_whitebox.py --summary results/whitebox/<run_id>`.
 
-Results: `results/whitebox/{manual,step2,all_pairs}_<model>/`. Resubmitting continues a run (`--resume`).
+Results: `results/whitebox/{manual_v2,step2_v2,all_pairs_v2,check40,sample200}_<model>/`. Resubmitting continues a run (`--resume`).
 `gemma3_12b_manual.yaml` / `gemma3_12b_step2.yaml` remain for Gemma alone (pilot pairs, which
 have rationale boxes).
 
@@ -253,9 +260,9 @@ scaled onto the squashed image; pilot images only).
 |---|---|
 | `examples/<id>/contrastive_map.png` | both images with their rationale boxes; AtP scores on each; margin for no / grey / matching / other image; margin after patching top-k vs random k tokens |
 | `examples/<id>/contrastive_validation.png` | predicted vs measured effect of each intervention; strongest tokens; concentration of the scores (dashed: uniform) |
-| `examples/<id>/single_image_map.png` | per image: rationale boxes, support scores; margins; margin after greying out top-k vs random k tokens |
+| `examples/<id>/single_image_map.png` | per image: rationale boxes; map of the support for "True" (red: this region pushes towards True, blue: towards False); margins; margin after removing the top vs random regions |
 | `examples/<id>/single_image_validation.png` | the same validation panels, one row per image |
-| `figures/summary.png` | **the whole dataset on one page**: answers on the two images; margin by image shown; margin gap; patching and greying-out curves, top-scoring vs random tokens; reliability of the heatmaps (predicted vs measured, per example) |
+| `figures/summary.png` | **the whole dataset on one page**: answers on the two images; margin by image shown; margin gap; score wasted on blank padding; patching and greying-out curves, top-scoring vs random regions; predicted vs measured effects; agreement with the annotators' boxes |
 | `figures/baseline_margins.png` | m_clean vs m_corr by Step 2 category; margin ladder per example (no image, grey, matching, other) |
 | `figures/atp_vs_patching.png` | all contrastive interventions, predicted vs measured; recovery [%] by intervention type |
 | `figures/recovery_vs_k.png` | does the ranking beat chance? recovery (contrastive) and image effect removed (single image) vs k, top vs random, per example and median |

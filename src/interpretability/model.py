@@ -9,9 +9,9 @@ benchmark. Differences, all deliberate:
   * no torch.inference_mode (it forbids autograd); pure forwards use torch.no_grad;
   * one forward over the prompt (logits_to_keep=1) instead of generate(): the logits of the last
     prompt position are the logits of the first generated position used by Step 2.
-Gradients use activation checkpointing over the language model's layers (checkpoint_layers): the
-layers are recomputed during backward instead of kept in memory, which changes no number and is
-what should let the 30B-class models fit on one GPU.
+Models that fill more than half of the GPU use activation checkpointing over the language model's
+layers (checkpoint_layers): they are recomputed during backward instead of kept in memory, which
+changes no number and is what should let the 30B-class models fit on one GPU.
 A white-box config may override device, dtype and processor settings (model_overrides); the run
 records what was in effect.
 """
@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import torch
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from benchmark.backends import hf
 from benchmark.items import Item
@@ -137,7 +137,10 @@ def load_model(name: str, overrides: dict[str, Any] | None = None) -> LoadedMode
     model.requires_grad_(False)
     if any(m.training for m in model.modules()):
         raise RuntimeError("a module is still in training mode (dropout active)")
-    checkpoint_layers(model)
+    if device == "cuda":  # only if the weights leave little room for activations
+        free, total = torch.cuda.mem_get_info()
+        if total - free > 0.5 * total:
+            checkpoint_layers(model)
     answer_ids = hf.answer_token_ids(processor.tokenizer)
     return LoadedModel(name=name, cfg=cfg, model=model, processor=processor,
                        tokenizer=processor.tokenizer, device=device, dtype_name=dtype_name,
@@ -154,7 +157,10 @@ def encode_messages(lm: LoadedModel, messages: list[dict], images: list[Image.Im
             part["image"] = next(imgs)
     enc = lm.processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=True,
                                            return_dict=True, return_tensors="pt")
-    return enc.to(lm.device)
+    enc = enc.to(lm.device)
+    if lm.adapter.tile and images:  # InternVL: how the processor cut the image
+        enc.tiles = lm.adapter.tile_grid(lm.processor, images[0].size)
+    return enc
 
 
 def encode_item(lm: LoadedModel, item: Item, root=ROOT) -> dict:
@@ -163,15 +169,37 @@ def encode_item(lm: LoadedModel, item: Item, root=ROOT) -> dict:
     return encode_messages(lm, messages, images)
 
 
+def encode_blurred(lm: LoadedModel, item: Item, root=ROOT, radius: float = 0.05) -> dict:
+    """encode_item with every image blurred (Gaussian, radius as a fraction of its longer side):
+    colours and layout survive, the details that identify an object or a culture do not, and a
+    blank area stays as it was."""
+    messages, images = hf.build_inputs(item, root)
+    return encode_messages(lm, messages, [
+        im.filter(ImageFilter.GaussianBlur(radius * max(im.size))) for im in images])
+
+
 def chat_prompt(lm: LoadedModel, item: Item, root=ROOT) -> str:
     messages, _ = hf.build_inputs(item, root)
     return lm.processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
 
 
 def forward_margin(lm: LoadedModel, enc: dict) -> torch.Tensor:
-    """Margin of one forward over the prompt (grad flows if enabled and a leaf requires it)."""
-    out = lm.model(**enc, use_cache=False, logits_to_keep=1)
-    return margin(out.logits[0, -1], lm.true_ids, lm.false_ids)
+    """Margin of one forward over the prompt (grad flows if enabled and a leaf requires it).
+
+    The answer tokens' logits are computed in float32 from the last hidden state. The model's own
+    bfloat16 logits come in steps of about 0.125, which hides the effect of small patches; Step 2
+    margins carry that rounding, so the two agree to about 0.1-0.2, not exactly."""
+    hidden = lm.model.model(**enc, use_cache=False).last_hidden_state[0, -1].float()
+    head = lm.model.get_output_embeddings()
+    ids = [*lm.true_ids, *lm.false_ids]
+    z = head.weight[ids].float() @ hidden
+    if getattr(head, "bias", None) is not None:
+        z = z + head.bias[ids].float()
+    cap = getattr(lm.model.config.get_text_config(), "final_logit_softcapping", None)
+    if cap:
+        z = torch.tanh(z / cap) * cap
+    n = len(lm.true_ids)
+    return margin(z, list(range(n)), list(range(n, len(ids))))
 
 
 def generate_margin(lm: LoadedModel, enc: dict) -> dict[str, Any]:

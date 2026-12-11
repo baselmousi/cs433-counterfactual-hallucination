@@ -1,0 +1,24 @@
+# Attribution Patching (AtP) on ANY Step 2 model: the same examples as check_40.yaml, the other method.
+#   bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/check_40_atp.yaml qwen2_5_vl_7b
+# Scores say which visual TOKENS matter, not which place in the picture: look at *_padding in
+# summary.csv (1 = blank areas score like the picture) before showing its heatmaps.
+run_id: check40_atp_{model}
+dataset: data/final/pairs.jsonl
+prompt_id: tf_v1
+selection:
+  mode: all
+  n_examples: {pilot: 20, batch1: 20}   # only pilot pairs have the annotators' boxes
+  step2_run: auto:full             # adds the Step 2 categories if that run exists
+analysis:
+  modes: [contrastive, single_image]   # other image <- matching image; each image <- grey image
+  method: gradient                 # Attribution Patching, then actual patching of some regions
+  level: tokens                    # on the visual tokens the language model reads
+  reference: grey
+  ig_steps: 5                      # gradient averaged over 5 points (1: plain AtP)
+  regions: 100                     # tokens grouped into about 100 regions
+  patching: {n_top_single: 3, n_negative_single: 1, group_fracs: [0.05, 0.1, 0.2],
+             n_random_groups: 2, n_random_single: 4, n_low_single: 0, seed: 0}
+  min_delta: 1.0
+  save_activations: false
+  check_generate: 10               # compare the first 10 examples with Step 2's scoring
+  figures: true

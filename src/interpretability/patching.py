@@ -20,23 +20,25 @@ m_corr) (so "top" means "predicted to move the margin towards the clean value"):
     low_single      the n_low_single tokens with the smallest |A_i|, one at a time (control)
     all             every visual token (sanity check: m_patched must equal m_clean)
 
-Group sizes are group_sizes (token counts) or, if set, group_fracs (fractions of the image's
+The units ("tokens" below and in the tables) are the image regions scored by run.py: groups of
+neighbouring tokens (analysis.regions), patched together.
+
+Group sizes are group_sizes (unit counts) or, if set, group_fracs (fractions of the image's
 tokens), so that models with 256 and ~1000 visual tokens are compared at the same fraction. Random
-tokens are drawn from a seed combining opts["seed"] and `key` (the example), so every example gets
+regions are drawn from a seed combining opts["seed"] and `key` (the example), so every example gets
 its own draws and runs stay reproducible.
 """
 
 from __future__ import annotations
 
 import zlib
-from collections.abc import Callable
 from typing import Any
 
 import numpy as np
 import torch
 
-from interpretability.adapters import VisualHook
 from interpretability.metric import recovery
+from interpretability.vision import Vision
 
 DEFAULTS = {"n_top_single": 5, "n_negative_single": 2, "group_sizes": [5, 10, 25],
             "group_fracs": None, "n_random_groups": 5, "n_random_single": 5,
@@ -90,25 +92,35 @@ def plan_interventions(scores: np.ndarray, delta: float, opts: dict[str, Any] | 
     return out
 
 
-def run_patch(forward: Callable[[dict], torch.Tensor], module: torch.nn.Module, enc_corr: dict,
-              v_clean: torch.Tensor, tokens: list[int]) -> float:
-    with torch.no_grad(), VisualHook(module, "patch", source=v_clean, tokens=tokens):
-        return float(forward(enc_corr))
+def run_patch(vision: Vision, enc: dict, v_base: torch.Tensor, v_source: torch.Tensor,
+              tokens) -> float:
+    """Margin of `enc` when the given tokens take their value in v_source, the others v_base."""
+    idx = torch.as_tensor(np.asarray(tokens, dtype=np.int64), device=v_base.device)
+    value = v_base.clone()
+    value[:, idx] = v_source[:, idx].to(v_base.dtype)
+    with torch.no_grad():
+        return float(vision.margin(enc, value))
 
 
-def run_interventions(forward: Callable[[dict], torch.Tensor], module: torch.nn.Module,
-                      enc_corr: dict, v_clean: torch.Tensor, scores: np.ndarray,
-                      m_clean: float, m_corr: float, min_delta: float,
-                      opts: dict[str, Any] | None = None, key: str = ""
+def run_interventions(vision: Vision, enc: dict, v_base: torch.Tensor, v_source: torch.Tensor,
+                      scores: np.ndarray, m_source: float, m_base: float, min_delta: float,
+                      opts: dict[str, Any] | None = None, key: str = "",
+                      region_of: np.ndarray | None = None, sign: float | None = None
                       ) -> list[dict[str, Any]]:
-    delta = m_clean - m_corr
+    """Patch planned groups of units from v_source into v_base. scores: one per unit;
+    region_of: the unit of every token (default: one unit per token). sign: rank the units by
+    sign * score (default: towards m_source)."""
+    delta = m_source - m_base
+    scores = np.asarray(scores)
+    region_of = np.arange(v_base.shape[1]) if region_of is None else region_of
     rows = []
-    for iv in plan_interventions(scores, delta, opts, key):
-        m_p = run_patch(forward, module, enc_corr, v_clean, iv["tokens"])
-        effect = m_p - m_corr
-        predicted = float(np.sum(np.asarray(scores)[iv["tokens"]]))
+    for iv in plan_interventions(scores, delta if sign is None else sign, opts, key):
+        tokens = np.flatnonzero(np.isin(region_of, iv["tokens"]))
+        m_p = run_patch(vision, enc, v_base, v_source, tokens)
+        effect = m_p - m_base
+        predicted = float(scores[iv["tokens"]].sum())
         rows.append(iv | {
-            "n_tokens": len(iv["tokens"]),
+            "n_tokens": len(tokens),
             "predicted_effect": predicted,
             "m_patched": m_p,
             "patch_effect": effect,

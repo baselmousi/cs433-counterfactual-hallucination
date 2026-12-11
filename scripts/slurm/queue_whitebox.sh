@@ -5,6 +5,9 @@
 #
 # <config>  configs/whitebox/all_models_manual.yaml, all_models_step2.yaml or all_pairs.yaml
 # WB_TIME=HH:MM:SS before the command overrides the time limit (all_pairs runs: 24 h).
+# WB_SHARDS=4 before the command splits each model's run over 4 jobs (4 GPUs, about 4x faster).
+# WB_TEST=1 before the command runs only a few examples spread over the selection (30 minutes at
+# most); the real run afterwards keeps them.
 # <model>   configs/models name; "all" = every model of RESOURCES that fits that cluster
 # Run it on the login node from the repo root; it only calls sbatch. Cluster options are those of
 # queue_models.sh, plus KUMA_SBATCH_ARGS / QCRI_SBATCH_ARGS from .env.
@@ -15,11 +18,15 @@ if [ -f .env ]; then set -a; . ./.env; set +a; fi
 
 # model            clusters   cpus mem  time (estimates, not yet measured)
 RESOURCES="
-gemma3_12b         kuma,qcri  6    48G  03:00:00
-qwen2_5_vl_3b      kuma,qcri  4    32G  02:00:00
-qwen2_5_vl_7b      kuma,qcri  6    48G  03:00:00
-qwen3_vl_4b        kuma,qcri  4    32G  02:00:00
-qwen3_vl_8b        kuma,qcri  6    48G  03:00:00
+qwen2_5_vl_3b      kuma,qcri  4    32G  04:00:00
+qwen2_5_vl_7b      kuma,qcri  6    48G  06:00:00
+qwen3_vl_2b        kuma,qcri  4    32G  04:00:00
+qwen3_vl_4b        kuma,qcri  4    32G  04:00:00
+qwen3_vl_8b        kuma,qcri  6    48G  06:00:00
+gemma3_4b          kuma,qcri  4    32G  04:00:00
+gemma3_12b         kuma,qcri  6    48G  06:00:00
+internvl3_5_8b     kuma,qcri  6    48G  06:00:00
+internvl3_5_14b    kuma,qcri  8    64G  08:00:00
 qwen2_5_vl_32b     qcri       8    96G  08:00:00
 qwen3_vl_32b       qcri       8    96G  08:00:00
 qwen3_vl_30b_a3b   qcri       8    96G  08:00:00
@@ -46,10 +53,17 @@ for MODEL in "${MODELS[@]}"; do
         echo "$MODEL: does not fit on one GPU of $CLUSTER (allowed: $clusters); skipped"; continue
     fi
     if [[ "$CONFIG" == *all_pairs* ]]; then time=24:00:00; fi
+    test=""
+    if [ -n "${WB_TEST:-}" ]; then time=00:30:00; test="--shard 1/35"; fi
     time=${WB_TIME:-$time}
     if [ "$CLUSTER" = kuma ]; then memopt="--mem-per-cpu=5800M"; else memopt="--mem=$mem"; fi
-    # shellcheck disable=SC2086  # option strings are meant to split into words
-    jobid=$(sbatch --parsable $CARGS $extra --job-name="whitebox_$MODEL" --cpus-per-task="$cpus" \
-        $memopt --time="$time" scripts/slurm/run_whitebox.sh "$CONFIG" --model "$MODEL" --resume)
-    echo "$jobid  whitebox_$MODEL  ($CLUSTER, $cpus CPUs, time $time)"
+    n=${WB_SHARDS:-1}
+    for i in $(seq 1 "$n"); do
+        # shellcheck disable=SC2086  # option strings are meant to split into words
+        part="--shard $i/$n"; [ -n "$test" ] && part=$test
+        jobid=$(sbatch --parsable $CARGS $extra --job-name="whitebox_$MODEL" \
+            --cpus-per-task="$cpus" $memopt --time="$time" scripts/slurm/run_whitebox.sh \
+            "$CONFIG" --model "$MODEL" --resume $part)
+        echo "$jobid  whitebox_$MODEL  $(basename "$CONFIG" .yaml) ${part#--}  ($CLUSTER, 1 GPU, $cpus CPUs, time $time)"
+    done
 done

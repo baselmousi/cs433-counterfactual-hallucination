@@ -11,7 +11,8 @@ is needed:
     false_accept  True on both          false_reject  False on both
     inverted      False on the matching image, True on the other
 
-Recovery metrics only use examples with |margin gap| >= min_delta (n_examples says how many).
+Contrastive recovery metrics only use examples with |margin gap| >= min_delta (n_examples says
+how many).
 """
 
 from __future__ import annotations
@@ -52,6 +53,21 @@ def _spearman(g: pd.DataFrame) -> float:
     return float(r["predicted_effect"].corr(r["patch_effect"]))
 
 
+def same_image_maps(tokens: pd.DataFrame) -> dict[str, float]:
+    """{example_id: Spearman correlation between the support maps of its matching image under
+    its own statement and under the other culture's statement}. Near 1: the model looks at the
+    same places whichever culture is claimed (it recognises the object); low: the evidence it
+    uses depends on the culture."""
+    out = {}
+    for _, g in tokens.groupby("image"):
+        m, o = (g[g["image_role"] == r].set_index("token")["support_score"].rank()
+                for r in ("matching", "other"))
+        if len(m) and len(m) == len(o) and m.index.is_unique and o.index.is_unique:
+            eid = g.loc[g["image_role"] == "matching", "example_id"].iloc[0]
+            out[eid] = float(m.corr(o))
+    return out
+
+
 def per_example(examples: pd.DataFrame, patch: pd.DataFrame, si_patch: pd.DataFrame
                 ) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
     """(one row per analysed example, the metrics: column, label, unit, stat, mode, k)."""
@@ -88,13 +104,13 @@ def per_example(examples: pd.DataFrame, patch: pd.DataFrame, si_patch: pd.DataFr
         rate(df["m_grey"] > 0, "m_grey"))
     add("gap", "margin gap, matching - other", "nats", "median", df["gap"])
     for role in ("matching", "other"):
-        add(f"image_effect_{role}", f"effect of the {role} image vs grey", "nats", "median",
+        add(f"image_effect_{role}", f"effect of the {role} image vs reference", "nats", "median",
             _column(ex, f"si_{role}_image_effect"))
 
     parts = {"contrastive": (patch, "recovery")}
     for role in ("matching", "other"):
         sub = si_patch[si_patch["image_role"] == role] if len(si_patch) else si_patch
-        parts[role] = (sub, "evidence_removed_frac")
+        parts[role] = (sub, "patch_effect")
     n50 = {"contrastive": "n50_frac", "matching": "si_matching_n50_frac",
            "other": "si_other_n50_frac"}
     boxes = {"contrastive": ("pos_attr_in_rationale_frac", "rationale_area_frac")} | {
@@ -108,22 +124,34 @@ def per_example(examples: pd.DataFrame, patch: pd.DataFrame, si_patch: pd.DataFr
         groups = p[p["kind"].isin(["top_group", "random_group"])]
         tab = groups.pivot_table(index="example_id", columns=["kind", key], values=col)
         for k in sorted(groups[key].dropna().unique()):
-            at = f"{100 * k:.3g}% of tokens" if key == "frac" else f"{int(k)} tokens"
-            top, rnd = (100 * df["example_id"].map(tab[(kind, k)] if (kind, k) in tab else none)
+            at = f"{100 * k:.3g}% of image" if key == "frac" else f"{int(k)} regions"
+            contrast = mode == "contrastive"
+            top, rnd = ((100 if contrast else 1) * df["example_id"].map(
+                            tab[(kind, k)] if (kind, k) in tab else none)
                         for kind in ("top_group", "random_group"))
-            what = "gap recovered" if mode == "contrastive" else "image effect removed"
+            what = "gap recovered" if contrast else "margin change without the"
+            unit = "%" if contrast else "nats"
             name = f"{mode}_{k:.4g}"
-            add(f"{name}_top", f"{what}, top {at}", "%", "median", top, mode, k)
-            add(f"{name}_random", f"{what}, random {at}", "%", "median", rnd, mode, k)
+            add(f"{name}_top", f"{what} top {at}", unit, "median", top, mode, k)
+            add(f"{name}_random", f"{what} random {at}", unit, "median", rnd, mode, k)
             add(f"{name}_top_beats_random", f"top beats random, {at}", "%", "mean",
-                np.where(top.notna() & rnd.notna(), 100.0 * (top > rnd), np.nan), mode, k)
+                np.where(top.notna() & rnd.notna(),
+                         100.0 * ((top > rnd) if contrast else (top < rnd)), np.nan), mode, k)
         add(f"{mode}_spearman", "predicted vs measured effect, Spearman", "", "median",
             df["example_id"].map({e: _spearman(g) for e, g in p.groupby("example_id")}), mode)
-        add(f"{mode}_n50", "tokens holding half of the score", "% of tokens", "median",
+        add(f"{mode}_n50", "regions holding half of the score", "% of image", "median",
             100 * _column(ex, n50[mode]), mode)
         a, b = boxes[mode]
         add(f"{mode}_box_excess", "score in rationale boxes, above chance", "% points",
             "median", 100 * (_column(ex, a) - _column(ex, b)), mode)
+        pre = "" if mode == "contrastive" else f"si_{mode}_"
+        add(f"{mode}_padding", "score density on blank padding (1 = same as elsewhere)",
+            "x chance", "median",
+            _column(ex, f"{pre}pad_score_frac") / _column(ex, f"{pre}pad_area_frac"), mode)
+        add(f"{mode}_completeness", "share of the margin change the scores account for",
+            "", "median", _column(ex, f"{pre}completeness"), mode)
+    add("same_image_map_corr", "one image, its two statements: correlation of the maps", "",
+        "median", _column(ex, "same_image_map_corr"))
     return df.copy(), metrics
 
 
