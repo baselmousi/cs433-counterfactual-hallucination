@@ -3,7 +3,8 @@
 #
 #     bash scripts/slurm/queue_whitebox.sh <kuma|qcri> <config> <model...|all>
 #
-# <config>  configs/whitebox/all_models_manual.yaml or all_models_step2.yaml
+# <config>  configs/whitebox/all_models_manual.yaml, all_models_step2.yaml or all_pairs.yaml
+# WB_TIME=HH:MM:SS before the command overrides the time limit (all_pairs runs: 24 h).
 # <model>   configs/models name; "all" = every model of RESOURCES that fits that cluster
 # Run it on the login node from the repo root; it only calls sbatch. Cluster options are those of
 # queue_models.sh, plus KUMA_SBATCH_ARGS / QCRI_SBATCH_ARGS from .env.
@@ -44,6 +45,8 @@ for MODEL in "${MODELS[@]}"; do
     if [[ ",$clusters," != *",$CLUSTER,"* ]]; then
         echo "$MODEL: does not fit on one GPU of $CLUSTER (allowed: $clusters); skipped"; continue
     fi
+    if [[ "$CONFIG" == *all_pairs* ]]; then time=24:00:00; fi
+    time=${WB_TIME:-$time}
     if [ "$CLUSTER" = kuma ]; then memopt="--mem-per-cpu=5800M"; else memopt="--mem=$mem"; fi
     # shellcheck disable=SC2086  # option strings are meant to split into words
     jobid=$(sbatch --parsable $CARGS $extra --job-name="whitebox_$MODEL" --cpus-per-task="$cpus" \

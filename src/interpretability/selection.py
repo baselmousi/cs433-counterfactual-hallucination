@@ -11,6 +11,7 @@ identical by construction (checked again in run.py, token by token). Example ids
 "<pair_id>__desc<A|B>__<prompt_id>" (file-system safe); the Step 2 item_ids are kept with them.
 
 Selection modes:
+  all     every pair and both directions (optionally only some dataset parts, `sets`).
   manual  a list of {pair_id, direction} from the config (fallback while Step 2 has not run).
           If a Step 2 run is also given, its behaviour is attached for information.
   step2   from a finished Step 2 run (results/<run_id>/plan.jsonl + results.jsonl, read with
@@ -201,6 +202,12 @@ def select_examples(pairs: list[dict], sel: dict[str, Any], prompt_id: str,
         chosen = [examples[w] for w in wanted]
         ids = {e.example_id for e in chosen}
         table["reason"] = np.where(table["example_id"].isin(ids), "manual", "not listed")
+    elif mode == "all":
+        sets = sel.get("sets")
+        keep = table["set"].isin(sets) if sets else pd.Series(True, index=table.index)
+        ids = set(table.loc[keep, "example_id"])
+        chosen = [e for e in examples.values() if e.example_id in ids]
+        table["reason"] = np.where(keep, "all pairs", "excluded: set")
     elif mode == "step2":
         if s2 is None:
             raise ValueError("selection.mode step2 needs selection.step2_run")

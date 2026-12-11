@@ -36,11 +36,14 @@ from matplotlib.patches import Rectangle  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from interpretability.adapters import VisualAdapter  # noqa: E402
+from interpretability.summary import MODES  # noqa: E402
+from interpretability.summary import k_column as _k_column  # noqa: E402
 
 DISPLAY = 448
 CMAP = "RdBu_r"
 M_LABEL = "margin m  [nats]"
 DPI = 140
+MANY = 40  # more examples than this: individual points and labels give way to distributions
 KIND_COLORS = {"top_single": "#d62728", "neg_single": "#1f77b4", "top_group": "#ff7f0e",
                "random_group": "#7f7f7f", "random_single": "#bcbd22", "low_single": "#17becf",
                "all": "#2ca02c"}
@@ -195,12 +198,6 @@ def _margin_panel(ax, entries: list[tuple[str, float, str]]):
     ax.set_title("Decision margin")
 
 
-def _k_column(patch: pd.DataFrame) -> str:
-    """Group interventions are keyed by their nominal token fraction (runs made before it was
-    recorded: by their token count)."""
-    return "frac" if "frac" in patch and patch["frac"].notna().any() else "n_tokens"
-
-
 def _k_label(k: float, key: str) -> str:
     return f"{100 * k:.3g}" if key == "frac" else f"{int(k)}"
 
@@ -240,8 +237,10 @@ def _pred_vs_actual(ax, patch: pd.DataFrame, title: str):
     kinds = [k for k in KIND_COLORS if k in set(patch["kind"])]
     for kind in kinds:
         g = patch[patch["kind"] == kind]
-        ax.scatter(g["predicted_effect"], g["patch_effect"], s=34, alpha=0.85,
-                   color=KIND_COLORS[kind], edgecolor="white", lw=0.5, zorder=3)
+        many = len(patch) > 40 * MANY
+        ax.scatter(g["predicted_effect"], g["patch_effect"], s=6 if many else 34,
+                   alpha=0.3 if many else 0.85, color=KIND_COLORS[kind], edgecolor="white",
+                   lw=0 if many else 0.5, zorder=3)
     lim = _vmax(patch[["predicted_effect", "patch_effect"]].to_numpy(dtype=float)) * 1.1
     ax.plot([-lim, lim], [-lim, lim], "k--", lw=0.8)
     ax.axhline(0, color="#bbb", lw=0.6)
@@ -422,8 +421,12 @@ def _recovery_panel(ax, patch, col, title, ylabel, color) -> None:
     rnd = rnd.reindex(columns=ks)
     xs = range(len(ks) + 1)
     for tab, col_, mk, lab in ((rnd, "#7f7f7f", "s", "random k"), (top, color, "o", "top-k")):
-        for _, row in tab.iterrows():
-            ax.plot(xs, [0, *(100 * row.to_numpy())], color=col_, alpha=0.25, lw=1)
+        if len(tab) <= MANY:
+            for _, row in tab.iterrows():
+                ax.plot(xs, [0, *(100 * row.to_numpy())], color=col_, alpha=0.25, lw=1)
+        else:  # the middle half of the examples
+            lo, hi = (100 * tab.quantile(q).to_numpy() for q in (0.25, 0.75))
+            ax.fill_between(xs, [0, *lo], [0, *hi], color=col_, alpha=0.2, lw=0)
         ax.plot(xs, [0, *(100 * tab.median().to_numpy())], marker=mk, color=col_, lw=2.5,
                 label=f"{lab} (median)")
     ax.axhline(100, color="black", ls="--", lw=0.8)
@@ -441,8 +444,10 @@ def _strip(ax, groups: dict[str, np.ndarray], colors: dict[str, str], horizontal
         vals = vals[np.isfinite(vals)]
         pos = i + rng.uniform(-0.15, 0.15, len(vals))
         xy = (vals, pos) if horizontal else (pos, vals)
-        ax.scatter(*xy, color=colors.get(key, "#1f77b4"), s=34, alpha=0.8, edgecolor="white",
-                   lw=0.5, zorder=3)
+        many = len(vals) > MANY
+        ax.scatter(*xy, color=colors.get(key, "#1f77b4"), s=10 if many else 34,
+                   alpha=0.3 if many else 0.8, edgecolor="white", lw=0 if many else 0.5,
+                   zorder=1 if many else 3)
         if len(vals):
             med, span = [np.median(vals)] * 2, [i - 0.25, i + 0.25]
             ax.plot(*((med, span) if horizontal else (span, med)), color="black", lw=2,
@@ -465,12 +470,15 @@ def plot_aggregate(out: Path, examples: pd.DataFrame, patch: pd.DataFrame,
     if ok.empty:
         return paths
     si_patch = si_patch if si_patch is not None else pd.DataFrame()
+    for col, si in (("m_clean", "si_matching_m_image"), ("m_corr", "si_other_m_image")):
+        if si in ok:  # pairs analysed in single-image mode only
+            ok[col] = ok[col].fillna(ok[si]) if col in ok else ok[si]
     has_c = "m_clean" in ok and ok["m_clean"].notna().any()
     cats = [c for c in CAT_COLORS if c in set(ok["category"])]
 
     # 1. baseline margins
-    fig, axes = plt.subplots(1, 2, figsize=(14, max(6.0, 2.5 + 0.3 * len(ok))),
-                             layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(14, 7 if len(ok) > MANY else max(
+        6.0, 2.5 + 0.3 * len(ok))), layout="constrained")
     ax = axes[0]
     if has_c:
         lim = _vmax(ok[["m_clean", "m_corr"]].to_numpy(float)) * 1.15
@@ -492,25 +500,30 @@ def plot_aggregate(out: Path, examples: pd.DataFrame, patch: pd.DataFrame,
         _legend_below(ax, ncol=3)
     ax.set_title("Matching vs other image")
     ax = axes[1]
-    rows = ok.sort_values("m_clean" if has_c else "example_id").reset_index(drop=True)
-    for col, lab, color, mk in (
-            ("m_text_only", "no image", "#555", "x"),
-            ("si_matching_m_grey", "grey image", "#999", "s"),
-            ("m_clean" if has_c else "si_matching_m_image", "matching image",
-             ROLE_COLORS["matching"], "o"),
-            ("m_corr" if has_c else "si_other_m_image", "other image", ROLE_COLORS["other"],
-             "^")):
-        if col in rows:
+    inputs = [(c, lab, color, mk) for c, lab, color, mk in (
+        ("m_text_only", "no image", "#555", "x"),
+        ("si_matching_m_grey", "grey image", "#999", "s"),
+        ("m_clean", "matching image", ROLE_COLORS["matching"], "o"),
+        ("m_corr", "other image", ROLE_COLORS["other"], "^"))
+        if c in ok and ok[c].notna().any()]
+    if len(ok) > MANY:
+        _boxes(ax, [ok[c].dropna() for c, *_ in inputs], [color for _, _, color, _ in inputs],
+               [lab for _, lab, *_ in inputs])
+        ax.set_ylabel(M_LABEL)
+        ax.set_title("Margin by image shown")
+    else:
+        rows = ok.sort_values("m_clean" if has_c else "example_id").reset_index(drop=True)
+        for col, lab, color, mk in inputs:
             ax.scatter(rows[col], range(len(rows)), color=color, marker=mk, s=45, label=lab,
                        zorder=3)
-    ax.grid(axis="y", color="#eee")
-    ax.axvline(0, color="black", lw=0.8)
-    ax.set_yticks(range(len(rows)), [f"{p} {d}" for p, d in zip(
-        rows["pair_id"], rows["direction"], strict=True)])
-    ax.set_ylim(-0.6, len(rows) - 0.4)
-    ax.set_xlabel(M_LABEL)
-    ax.set_title("Margin per example")
-    _legend_below(ax, ncol=4)
+        ax.grid(axis="y", color="#eee")
+        ax.axvline(0, color="black", lw=0.8)
+        ax.set_yticks(range(len(rows)), [f"{p} {d}" for p, d in zip(
+            rows["pair_id"], rows["direction"], strict=True)])
+        ax.set_ylim(-0.6, len(rows) - 0.4)
+        ax.set_xlabel(M_LABEL)
+        ax.set_title("Margin per example")
+        _legend_below(ax, ncol=4)
     paths.append(_save(fig, out / "baseline_margins.png"))
 
     # 2. AtP vs patching (contrastive)
@@ -572,7 +585,8 @@ def plot_aggregate(out: Path, examples: pd.DataFrame, patch: pd.DataFrame,
                                  squeeze=False, sharey=True, layout="constrained")
         for ax, (a, b, t) in zip(axes[0], box_cols, strict=True):
             for r in ok[ok[a].notna()].to_dict("records"):
-                ax.plot([0, 1], [100 * r[b], 100 * r[a]], "o-", alpha=0.8,
+                ax.plot([0, 1], [100 * r[b], 100 * r[a]], "o-",
+                        alpha=0.8 if len(ok) <= MANY else 0.25,
                         color=CAT_COLORS.get(r["category"], "k"))
             ax.set_xticks([0, 1], ["box area", "score in boxes"])
             ax.set_xlim(-0.4, 1.4)
@@ -584,3 +598,121 @@ def plot_aggregate(out: Path, examples: pd.DataFrame, patch: pd.DataFrame,
                                 for c in cats], loc="outside lower center", ncol=3, frameon=False)
         paths.append(_save(fig, out / "rationale_box_mass.png"))
     return paths
+
+
+# --- whole dataset on one page ----------------------------------------------------------------
+
+
+def _no_data(ax):
+    ax.text(0.5, 0.5, "no data", ha="center", va="center", transform=ax.transAxes, color="#999")
+
+
+def _summary_curve(ax, rows: pd.DataFrame, mode: str, color: str, name: str) -> bool:
+    """Median top-k and random-k curves of a mode, with 95% bands. False when there are none."""
+    sub = rows[(rows["mode"] == mode) & rows["k"].notna()
+               & ~rows["metric"].str.contains("beats")]
+    drawn = False
+    for kind, ls, alpha in (("top", "-", 1.0), ("random", ":", 0.6)):
+        r = sub[sub["metric"].str.endswith(f"_{kind}") & sub["value"].notna()].sort_values("k")
+        if r.empty:
+            continue
+        frac = r["k"].max() <= 1
+        x = [0, *(r["k"] * (100 if frac else 1))]
+        ax.plot(x, [0, *r["value"]], marker="o", ls=ls, color=color, alpha=alpha, lw=2,
+                label=f"{name}{'top-scoring' if kind == 'top' else 'random'} tokens")
+        ax.fill_between(x, [0, *r["ci_low"]], [0, *r["ci_high"]], color=color, alpha=0.15, lw=0)
+        ax.set_xticks(x, [f"{v:.3g}" for v in x])
+        ax.set_xlabel("tokens replaced  [%]" if frac else "tokens replaced")
+        drawn = True
+    ax.axhline(0, color="black", lw=0.6)
+    return drawn
+
+
+def _boxes(ax, data: list, colors: list[str], labels: list[str]):
+    box = ax.boxplot(data, widths=0.6, patch_artist=True, showfliers=False,
+                     medianprops={"color": "black"})
+    for patch_, color in zip(box["boxes"], colors, strict=True):
+        patch_.set_facecolor(color)
+        patch_.set_alpha(0.6)
+    ax.set_xticks(range(1, len(labels) + 1), labels)
+    ax.axhline(0, color="black", lw=0.6)
+
+
+def plot_summary(out: Path, df: pd.DataFrame, table: pd.DataFrame, title: str) -> Path:
+    """summary.png: the dataset-level results of one run (df, table: summary.per_example and
+    summarize). Error bars and bands: 95% bootstrap intervals over pairs. Boxes: quartiles."""
+    out.mkdir(parents=True, exist_ok=True)
+    rows = table[table["group"] == "all"]
+    by = rows.set_index("metric")
+    fig, axes = plt.subplots(2, 3, figsize=(17, 10), layout="constrained")
+    fig.suptitle(f"{title} · {len(df)} examples, {df['pair_id'].nunique()} pairs", weight="bold")
+
+    ax = axes[0][0]
+    cats = ["correct", "false_accept", "false_reject", "inverted"]
+    r = by.loc[cats]
+    hi = r["ci_high"].fillna(r["value"])
+    err = np.vstack([r["value"] - r["ci_low"].fillna(r["value"]), hi - r["value"]]).clip(min=0)
+    ax.bar(range(4), r["value"], color=[CAT_COLORS[c] for c in cats], alpha=0.8, yerr=err,
+           capsize=4)
+    for i, (v, top) in enumerate(zip(r["value"], hi, strict=True)):
+        ax.annotate(f"{v:.0f}%", (i, max(v, top)), xytext=(0, 6), ha="center",
+                    textcoords="offset points")
+    ax.set_xticks(range(4), ["both\nright", "accepts\nboth", "rejects\nboth", "both\nwrong"])
+    ax.set_ylim(0, 112)
+    ax.set_yticks(range(0, 101, 20))
+    ax.set_ylabel("examples  [%]")
+    ax.set_title("Answers on the two images")
+
+    ax = axes[0][1]
+    inputs = [("m_text_only", "no image", "#555"), ("m_grey", "grey", "#999"),
+              ("m_matching", "matching", ROLE_COLORS["matching"]),
+              ("m_other", "other", ROLE_COLORS["other"])]
+    _boxes(ax, [df[c].dropna() for c, _, _ in inputs], [c for _, _, c in inputs],
+           [lab for _, lab, _ in inputs])
+    ax.set_xlabel("image shown")
+    ax.set_ylabel(M_LABEL)
+    ax.set_title("Margin by image shown")
+
+    ax = axes[0][2]
+    gap = df["gap"].dropna()
+    if len(gap):
+        lim = max(1.0, float(np.percentile(gap.abs(), 99)))
+        ax.hist(gap.clip(-lim, lim), bins=np.linspace(-lim, lim, 31), color="#6baed6")
+        ax.axvline(0, color="black", lw=0.8)
+        ax.axvline(gap.median(), color="black", ls="--", lw=1.2)
+        ax.set_title(f"Gap: median {gap.median():+.2f} nats, positive in "
+                     f"{by.loc['prefers_matching', 'value']:.0f}%")
+    else:
+        _no_data(ax)
+    ax.set_xlabel("margin gap, matching − other  [nats]")
+    ax.set_ylabel("examples")
+
+    ax = axes[1][0]
+    if _summary_curve(ax, rows, "contrastive", "#ff7f0e", ""):
+        _legend_below(ax)
+    else:
+        _no_data(ax)
+    ax.set_ylabel("margin gap recovered  [%]")
+    ax.set_title("Patching in the matching image")
+
+    ax = axes[1][1]
+    if any([_summary_curve(ax, rows, role, ROLE_COLORS[role], f"{role}: ")
+            for role in ("matching", "other")]):
+        _legend_below(ax)
+    else:
+        _no_data(ax)
+    ax.set_ylabel("image effect removed  [%]")
+    ax.set_title("Greying out one image")
+
+    ax = axes[1][2]
+    colors = {"contrastive": "#ff7f0e", **ROLE_COLORS}
+    modes = [m for m in MODES if f"{m}_spearman" in df and df[f"{m}_spearman"].notna().any()]
+    if modes:
+        _boxes(ax, [df[f"{m}_spearman"].dropna() for m in modes], [colors[m] for m in modes],
+               [MODES[m] for m in modes])
+    else:
+        _no_data(ax)
+    ax.set_ylim(-1.05, 1.05)
+    ax.set_ylabel("Spearman ρ, predicted vs measured")
+    ax.set_title("Reliability of the heatmaps")
+    return _save(fig, out / "summary.png")

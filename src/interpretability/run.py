@@ -16,7 +16,9 @@ Everything goes to results/whitebox/<run_id>/ (gitignored, like Step 2's results
                               support score vs a grey image, rank, cell, own-box coverage
     single_image_patching.csv single-image mode: example x image x intervention (tokens greyed
                               out): predicted and actual effect, fraction of image effect removed
-    figures/                  aggregate figures
+    summary.csv               dataset-level metrics with 95% intervals (summary.py)
+    timing.json               seconds per example, total hours, peak GPU memory
+    figures/                  aggregate figures (summary.png: the whole dataset on one page)
     examples/<example_id>/    summary.json, the per-example CSVs, activations.npz (optional),
                               figures; done.json when finished
 
@@ -50,7 +52,7 @@ from PIL import Image
 from benchmark.dataset import load_pairs
 from benchmark.items import BLANK, Item
 from benchmark.run import _git, _package_versions
-from interpretability import viz
+from interpretability import summary, viz
 from interpretability.adapters import (
     VisualAdapter,
     VisualHook,
@@ -75,7 +77,10 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = ROOT / "results" / "whitebox"
 ANALYSIS_DEFAULTS = {"modes": ["contrastive", "single_image"], "min_delta": 1.0,
                      "save_activations": False, "check_generate": True, "figures": True,
-                     "full_patch_tol": 0.05, "consistency_tol": 0.05, "patching": {}}
+                     "example_figures": None, "full_patch_tol": 0.05, "consistency_tol": 0.05,
+                     "patching": {}}
+
+MAX_TOKEN_TABLE = 100  # runs with more examples keep their token tables per example only
 
 log = logging.getLogger("whitebox")
 
@@ -381,7 +386,7 @@ def run_single_image(lm, fwd, module, ex: Example, role: str, enc_img, an, info,
 
 
 def run_example(lm: LoadedModel, ex: Example, cfg: dict[str, Any], ex_dir: Path,
-                root: Path) -> dict[str, Any]:
+                root: Path, figures: bool = True) -> dict[str, Any]:
     an = cfg["analysis"]
     modes = an["modes"]
     info: dict[str, Any] = ex.provenance() | {f: ex.step2.get(f) for f in (
@@ -459,7 +464,7 @@ def run_example(lm: LoadedModel, ex: Example, cfg: dict[str, Any], ex_dir: Path,
         np.savez_compressed(ex_dir / "activations.npz", **arrays)
     ran = contrastive is not None or bool(single)
     info |= {"status": "ok" if ran else "not_aligned", "flags": ";".join(flags)}
-    if an["figures"] and ran:
+    if figures and ran:
         try:
             if contrastive is not None:
                 viz.plot_contrastive(ex_dir, root, info, ex.pair, a, contrastive["scores"],
@@ -489,6 +494,47 @@ def _collect(run_dir: Path, ids: list[str]) -> dict[str, pd.DataFrame]:
     out = {"examples": pd.DataFrame(infos)}
     out |= {k: pd.concat(v) if v else pd.DataFrame() for k, v in parts.items()}
     return out
+
+
+def write_tables(run_dir: Path, ids: list[str] | None = None, figures: bool = True
+                 ) -> list[Path]:
+    """Rebuild the run-level tables, summary.csv, timing.json and aggregate figures from the
+    per-example files (no model needed; also works on a run that was cut short)."""
+    run_dir = Path(run_dir)
+    if ids is None:
+        ids = sorted(d.name for d in (run_dir / "examples").iterdir() if d.is_dir())
+    t = _collect(run_dir, ids)
+    ex = t["examples"]
+    if ex.empty:
+        return []
+    for key, name in (("tokens", "token_attributions.csv"), ("patching", "patching.csv"),
+                      ("si_tokens", "single_image_tokens.csv"),
+                      ("si_patching", "single_image_patching.csv")):
+        if key.endswith("tokens") and len(ids) > MAX_TOKEN_TABLE:
+            continue  # hundreds of MB: kept per example only
+        if not t[key].empty:
+            t[key].to_csv(run_dir / name, index=False)
+    ex.to_csv(run_dir / "examples.csv", index=False)
+    if "status" not in ex or not (ex["status"] == "ok").any():
+        return []
+    df, metrics = summary.per_example(ex, t["patching"], t["si_patching"])
+    ex = ex.merge(df[["example_id", "category"]].rename(
+        columns={"category": "margin_category"}), on="example_id", how="left")
+    ex.to_csv(run_dir / "examples.csv", index=False)
+    table = summary.summarize(df, metrics)
+    table.to_csv(run_dir / "summary.csv", index=False)
+    runs = run_dir / "runs.jsonl"
+    lines = runs.read_text(encoding="utf-8").splitlines() if runs.exists() else []
+    load = [r["model"]["load_seconds"] for r in map(json.loads, lines) if r.get("model")]
+    n_iv = int(t["patching"].groupby("example_id").size().median()) \
+        if not t["patching"].empty else 0
+    _write_json(run_dir / "timing.json", summary.timing(ex, n_iv, load[-1] if load else None))
+    if not figures:
+        return []
+    cat = ex["category"].where(ex["category"] != "unknown", ex["margin_category"])
+    return [viz.plot_summary(run_dir / "figures", df, table, run_dir.name),
+            *viz.plot_aggregate(run_dir / "figures", ex.assign(category=cat), t["patching"],
+                                t["si_patching"])]
 
 
 def render_figures(run_dir: Path, root: Path = ROOT) -> list[Path]:
@@ -539,11 +585,7 @@ def render_figures(run_dir: Path, root: Path = ROOT) -> list[Path]:
                                 else ("B" if info["direction"] == "A" else "A")}
             single = {r: single[r] for r in ("matching", "other") if r in single}
             paths += viz.plot_single_image(d, root, info, pair, base, single)
-    t = _collect(run_dir, ids)
-    if not t["examples"].empty:
-        paths += viz.plot_aggregate(run_dir / "figures", t["examples"], t["patching"],
-                                    t["si_patching"])
-    return paths
+    return paths + write_tables(run_dir, ids)
 
 
 def run_whitebox(config_path: Path, resume: bool = False, max_examples: int | None = None,
@@ -590,6 +632,11 @@ def run_whitebox(config_path: Path, resume: bool = False, max_examples: int | No
             log.warning("localisation probe FAILED: token -> cell mapping may be wrong; spatial "
                         "maps and rationale-box statistics are not trustworthy")
 
+        n_fig = cfg["analysis"]["example_figures"]
+        n_fig = len(examples) if n_fig is None else min(int(n_fig), len(examples))
+        drawn = set(np.linspace(0, len(examples) - 1, n_fig).round().astype(int).tolist()) \
+            if cfg["analysis"]["figures"] and n_fig else set()
+        times: list[float] = []
         done = skipped = failed = 0
         for k, ex in enumerate(examples, 1):
             ex_dir = run_dir / "examples" / ex.example_id
@@ -598,8 +645,16 @@ def run_whitebox(config_path: Path, resume: bool = False, max_examples: int | No
                 skipped += 1
                 continue
             log.info("[%d/%d] %s (%s)", k, len(examples), ex.example_id, ex.category)
+            t0 = time.perf_counter()
             try:
-                info = run_example(lm, ex, cfg, ex_dir, root)
+                info = run_example(lm, ex, cfg, ex_dir, root, (k - 1) in drawn)
+                info["seconds"] = time.perf_counter() - t0
+                if lm.device == "cuda":
+                    info["peak_gpu_gb"] = torch.cuda.max_memory_allocated() / 2**30
+                times.append(info["seconds"])
+                if len(times) in (1, 10) or len(times) % 50 == 0:
+                    log.info("  timing: %.1f s per example, about %.1f h left", np.mean(times),
+                             np.mean(times) * (len(examples) - k) / 3600)
             except Exception as e:
                 failed += 1
                 log.exception("%s failed", ex.example_id)
@@ -626,21 +681,16 @@ def run_whitebox(config_path: Path, resume: bool = False, max_examples: int | No
         counts = {"selected": len(examples), "run": done, "skipped_done": skipped,
                   "errors": failed}
 
-        tables = _collect(run_dir, [e.example_id for e in examples])
-        for key, name in (("examples", "examples.csv"), ("tokens", "token_attributions.csv"),
-                          ("patching", "patching.csv"), ("si_tokens", "single_image_tokens.csv"),
-                          ("si_patching", "single_image_patching.csv")):
-            if not tables[key].empty:
-                tables[key].to_csv(run_dir / name, index=False)
-        ex_df = tables["examples"]
-        if cfg["analysis"]["figures"] and not ex_df.empty and "status" in ex_df:
-            try:
-                viz.plot_aggregate(run_dir / "figures", ex_df, tables["patching"],
-                                   tables["si_patching"])
-            except Exception as e:
-                log.exception("aggregate figures failed: %s", e)
+        try:
+            write_tables(run_dir, [e.example_id for e in examples], cfg["analysis"]["figures"])
+        except Exception as e:  # the per-example results are safe: rebuild with --summary
+            log.exception("run-level tables or figures failed: %s", e)
         status = "ok" if failed == 0 else "partial"
         log.info("finished: %s", counts)
+        if (run_dir / "summary.csv").exists():
+            for line in summary.headline(pd.read_csv(run_dir / "summary.csv")):
+                log.info("  %s", line)
+            log.info("timing: %s", json.loads((run_dir / "timing.json").read_text()))
     finally:
         with (run_dir / "runs.jsonl").open("a", encoding="utf-8") as f:
             f.write(json.dumps({

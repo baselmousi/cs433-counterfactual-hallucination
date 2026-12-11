@@ -17,7 +17,7 @@ directory is never overwritten; pass --resume to continue it.
 import argparse
 from pathlib import Path
 
-from interpretability.run import render_figures, run_whitebox
+from interpretability.run import render_figures, run_whitebox, write_tables
 
 
 def main():
@@ -33,13 +33,20 @@ def main():
     ap.add_argument("--figures-only", type=Path, metavar="RUN_DIR", default=None,
                     help="redraw all figures of a finished run directory from its saved files "
                          "(no model, no config needed)")
+    ap.add_argument("--summary", type=Path, metavar="RUN_DIR", default=None,
+                    help="rebuild a run's tables, summary.csv, timing.json and aggregate figures "
+                         "(no model; also for a run that is unfinished or was cut short)")
     args = ap.parse_args()
+    if args.summary:
+        paths = write_tables(args.summary)
+        print(f"summary.csv, timing.json and {len(paths)} figures written under {args.summary}")
+        return
     if args.figures_only:
         paths = render_figures(args.figures_only)
         print(f"{len(paths)} figures written under {args.figures_only}")
         return
     if args.config is None:
-        ap.error("a config is required (or --figures-only RUN_DIR)")
+        ap.error("a config is required (or --summary / --figures-only RUN_DIR)")
     s = run_whitebox(args.config, resume=args.resume, max_examples=args.max_examples,
                      device=args.device, model=args.model)
     print(f"\nwhite-box run {s['run_id']} -> {s['run_dir']} [{s['status']}] {s['counts']}")

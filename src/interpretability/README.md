@@ -162,7 +162,19 @@ bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/all_models_step2.yaml
 bash scripts/slurm/queue_whitebox.sh qcri configs/whitebox/all_models_manual.yaml qwen3_vl_32b qwen2_5_vl_32b
 ```
 
-Results: `results/whitebox/{manual,step2}_<model>/`. Resubmitting continues a run (`--resume`).
+Every pair of the dataset (421 pairs x 2 statements = 842 examples, 24 h limit, no Step 2 results
+needed), with the dataset-level summary and the run's timing:
+
+```bash
+bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/all_pairs.yaml qwen2_5_vl_7b
+WB_TIME=48:00:00 bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/all_pairs.yaml gemma3_12b
+```
+
+A job that hits its time limit loses nothing: submit it again to continue, or look at what it has
+so far (no GPU, no model) with
+`uv run --frozen --extra hf python scripts/run_whitebox.py --summary results/whitebox/<run_id>`.
+
+Results: `results/whitebox/{manual,step2,all_pairs}_<model>/`. Resubmitting continues a run (`--resume`).
 `gemma3_12b_manual.yaml` / `gemma3_12b_step2.yaml` remain for Gemma alone (pilot pairs, which
 have rationale boxes).
 
@@ -177,6 +189,7 @@ Without Slurm: `uv run --extra hf --extra whitebox --env-file .env python script
   pairs first (`prefer_unanimous`). The Step 2 run must be of the same `model_id` (checked).
   To analyse more examples, raise `per_category` under a new `run_id` (or the same with
   `--resume`: selection is deterministic for a fixed seed, so earlier examples are kept).
+* `mode: all` - every pair, both statements (`sets: [batch1]` to restrict).
 * `mode: manual` - a list of `{pair_id, direction}`; the documented fallback until Step 2 has run.
   If `step2_run` exists its behaviour is attached, else the category is `unknown`.
 
@@ -218,6 +231,8 @@ Like Step 2's `results/<run_id>/` (gitignored). An existing directory is never o
 | `patching.csv` | contrastive, example x intervention: `kind`, `tokens`, `n_tokens`, `predicted_effect` (Σ A_i), `m_patched`, `patch_effect`, `recovery`, `predicted_recovery` |
 | `single_image_tokens.csv` | single image, example x role x token: `support_score` (S_i, nats), `rank`, `abs_rank`, `diff_norm` = ‖V_image−V_grey‖, `grad_norm`, `own_box_coverage` |
 | `single_image_patching.csv` | single image, example x role x intervention (tokens greyed out): `predicted_effect`, `m_ablated`, `patch_effect`, `evidence_removed_frac`, `predicted_evidence_removed_frac` |
+| `summary.csv` | **dataset-level metrics**: one row per group (`all`, dataset part, behavioural category) and metric, with `value` (mean or median, see `stat`), 95% interval (`ci_low`, `ci_high`: bootstrap over pairs) and `n_examples` |
+| `timing.json` | `seconds_per_example_mean`, `total_hours`, `seconds_per_forward_pass`, `peak_gpu_gb`, `load_seconds` |
 | `figures/` | aggregate figures (below) |
 | `examples/<id>/` | the same CSVs for one example, `summary.json`, `activations.npz` (with `save_activations`: clean/corrupted/grey tokens fp16, gradients fp32, scores), the per-example figures, `done.json` |
 
@@ -240,13 +255,17 @@ scaled onto the squashed image; pilot images only).
 | `examples/<id>/contrastive_validation.png` | predicted vs measured effect of each intervention; strongest tokens; concentration of the scores (dashed: uniform) |
 | `examples/<id>/single_image_map.png` | per image: rationale boxes, support scores; margins; margin after greying out top-k vs random k tokens |
 | `examples/<id>/single_image_validation.png` | the same validation panels, one row per image |
+| `figures/summary.png` | **the whole dataset on one page**: answers on the two images; margin by image shown; margin gap; patching and greying-out curves, top-scoring vs random tokens; reliability of the heatmaps (predicted vs measured, per example) |
 | `figures/baseline_margins.png` | m_clean vs m_corr by Step 2 category; margin ladder per example (no image, grey, matching, other) |
 | `figures/atp_vs_patching.png` | all contrastive interventions, predicted vs measured; recovery [%] by intervention type |
 | `figures/recovery_vs_k.png` | does the ranking beat chance? recovery (contrastive) and image effect removed (single image) vs k, top vs random, per example and median |
 | `figures/evidence_concentration.png` | % of tokens holding 50% of the score, by Step 2 category (localised vs diffuse evidence) |
 | `figures/rationale_box_mass.png` | share of the positive score inside the rationale boxes vs the boxes' area (chance), per example |
 
-Reading order: `baseline_margins.png` (is there a margin to explain, and does the image matter
+Runs of more than 100 examples keep the token tables per example only. The behavioural category
+comes from Step 2 when its run exists, else from the white-box margins (`margin_category`).
+
+Reading order: `summary.png`, `baseline_margins.png` (is there a margin to explain, and does the image matter
 beyond the text prior?), then `recovery_vs_k.png` (does the ranking beat random tokens?), then
 the per-example maps for the cases of interest.
 
@@ -261,7 +280,7 @@ rationale boxes, against the area those boxes cover (chance). Pilot images only.
 |---|---|---|
 | margin = Step 2 log-prob difference; AtP formula; exactness on a linear model; gradient equals autograd w.r.t. the visual leaf; parameters stay frozen; patch hook changes only chosen rows; one connector call per forward; ranking/intervention plan; recovery NaN handling; alignment check; cell geometry; rationale coverage; Step 2 categorisation and selection from fake run files (incl. blank / text_only margins); single-image scores = gradient × (image − grey) and full ablation reaching m(grey); grey / text-only items keep the text; localisation measure; rank-based Spearman; every figure renders on synthetic results with no overlapping or cut-off text | synthetic (`tests/test_whitebox_math.py`, 30 tests) | pass |
 | loading through the Step 2 model config + processor checks; encoding through `hf.build_inputs` + chat template; identical text/`input_ids` for clean and corrupted; connector hook capture/grad/patch; gradient reaching the visual tokens; AtP scores; 22 patching interventions; full patch reproduces `m_clean` exactly; forward margin equals the Step 2 generate-path margin (to 1e-6); localisation probe (exact connector mapping + end-to-end); single-image mode on both images (grey reference aligned, gradients, 22 ablations each, greying all tokens reproduces m(grey) exactly); text-only margin; CSV/npz/JSON outputs; all figures; `--figures-only`; overwrite refusal; `--resume` | **real model on CPU**: SmolVLM-256M, fp32, 3 examples (v4-30 A/B, v4-69 A) | pass |
-| every architecture (Gemma 3, Qwen2.5-VL, Qwen3-VL, Qwen3-VL-MoE): hook, gradient = finite differences, full patch = clean run, DeepStack patched together, image order of Qwen tokens, checkpointing changes no number, whole examples with figures, different image shapes refused | the **real transformers code with tiny random weights** (`tests/test_whitebox_models.py`, 27 tests) | pass |
+| every architecture (Gemma 3, Qwen2.5-VL, Qwen3-VL, Qwen3-VL-MoE): hook, gradient = finite differences, full patch = clean run, DeepStack patched together, image order of Qwen tokens, checkpointing changes no number, whole examples with figures, different image shapes refused | the **real transformers code with tiny random weights** (`tests/test_whitebox_models.py`, 30 tests, including a whole all-pairs run that is interrupted and resumed) | pass |
 | the released Gemma and Qwen weights and processors, bf16 gradients, GPU memory and time (32B models on one A100 in particular), `step2` selection on real Step 2 files, the slurm scripts | - | **untested: validate on the cluster** (start with `all_models_manual.yaml --model <name> --max-examples 1`) |
 
 Things to check in the first GPU run: `runs.jsonl` → `localisation_probe.passed`;

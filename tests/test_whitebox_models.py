@@ -269,7 +269,72 @@ def test_whole_example(arch, sizes, tmp_path):
     json.dumps(info, default=wb._json_default)
 
 
-@pytest.mark.parametrize("name", ["all_models_manual", "all_models_step2"])
+@pytest.mark.parametrize("arch", ["qwen2_5_vl", "gemma3"])
+def test_all_pairs_run(arch, tmp_path, monkeypatch):
+    """A whole all-pairs run through run_whitebox: an interrupted start, --resume, every table,
+    the summary, the timing and the figures."""
+    import pandas as pd
+    import yaml
+
+    from interpretability.model import LoadedModel
+
+    model, proc, _, _ = setup(arch)
+    model.generation_config.pad_token_id = 0
+    lm = LoadedModel(name="tiny", cfg={"model_id": "tiny"}, model=model, processor=proc,
+                     tokenizer=proc.tokenizer, device="cpu", dtype_name="float64",
+                     image_token_id=IMG, answer_ids={"True": TRUE, "False": FALSE},
+                     adapter=proc.adapter)
+    monkeypatch.setattr(wb, "load_model", lambda *a: lm)
+    (tmp_path / "data/final").mkdir(parents=True)
+    (tmp_path / "data/images").mkdir(parents=True)
+    records = []
+    for i in range(4):  # pair 0: two shapes (a pilot pair); the others: one shape
+        p = {"pair_id": f"p-{i}", "in_unanimous_set": True, "set": "batch1" if i else "pilot"}
+        for k, s in enumerate("AB"):
+            size = (160, 320) if i == 0 and s == "B" else (320, 240)
+            noise(10 * i + k, size).save(tmp_path / f"data/images/p-{i}_{s}.png")
+            p |= {f"description_{s}": f"Thing {s}{i}.", f"statement_{s}": f"Shows {s}{i}.",
+                  f"image_{s}": f"data/images/p-{i}_{s}.png", f"image_source_{s}": "x",
+                  f"rationale_valid_{s}": True}
+        records.append(json.dumps(p))
+    (tmp_path / "data/final/pairs.jsonl").write_text("\n".join(records), encoding="utf-8")
+    cfg = yaml.safe_load((wb.ROOT / "configs/whitebox/all_pairs.yaml").read_text(
+        encoding="utf-8"))
+    cfg["selection"].pop("step2_run")
+    cfg["analysis"] |= {"min_delta": 0.0, "example_figures": 2}
+    path = tmp_path / "all_pairs.yaml"
+    path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    kw = dict(model="qwen2_5_vl_7b", results_root=tmp_path / "out", root=tmp_path, echo=False)
+    first = wb.run_whitebox(path, max_examples=3, **kw)
+    assert first["counts"]["run"] == 3
+    done = wb.run_whitebox(path, resume=True, **kw)
+    assert done["status"] == "ok"
+    assert done["counts"] == {"selected": 8, "run": 5, "skipped_done": 3, "errors": 0}
+    run = done["run_dir"]
+    assert run.name == "all_pairs_qwen2_5_vl_7b"
+    ex = pd.read_csv(run / "examples.csv")
+    assert len(ex) == 8 and (ex["status"] == "ok").all()
+    contrastive = 8 if arch == "gemma3" else 6  # Qwen skips it for the two-shape pair
+    assert ex["m_clean"].notna().sum() == contrastive
+    table = pd.read_csv(run / "summary.csv")
+    top = table[(table["group"] == "all")].set_index("metric")
+    assert top.loc["correct", "n_examples"] == 8 and top.loc["gap", "n_pairs"] == 4
+    assert top.loc["contrastive_0.05_top", "n_examples"] == contrastive
+    timing = json.loads((run / "timing.json").read_text())
+    assert timing["examples_timed"] == 8 and timing["seconds_per_forward_pass"] > 0
+    assert (run / "figures/summary.png").stat().st_size > 10_000
+    with_figures = [d for d in (run / "examples").iterdir()
+                    if (d / "single_image_map.png").exists()]
+    assert 2 <= len(with_figures) < 8
+    # rebuilt from the per-example files alone, as after a job that hit its time limit
+    for name in ("summary.csv", "timing.json", "examples.csv", "figures/summary.png"):
+        (run / name).unlink()
+    wb.write_tables(run)
+    pd.testing.assert_frame_equal(pd.read_csv(run / "summary.csv"), table)
+    assert (run / "figures/summary.png").exists()
+
+
+@pytest.mark.parametrize("name", ["all_models_manual", "all_models_step2", "all_pairs"])
 def test_one_config_serves_every_model(name):
     path = wb.ROOT / f"configs/whitebox/{name}.yaml"
     models = ["gemma3_12b", "qwen2_5_vl_3b", "qwen2_5_vl_7b", "qwen2_5_vl_32b", "qwen3_vl_4b",
