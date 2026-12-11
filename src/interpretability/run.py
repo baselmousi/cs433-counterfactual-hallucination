@@ -18,7 +18,8 @@ Everything goes to results/whitebox/<run_id>/ (gitignored, like Step 2's results
                               out): predicted and actual effect, fraction of image effect removed
     summary.csv               dataset-level metrics with 95% intervals (summary.py)
     timing.json               seconds per example, total hours, peak GPU memory
-    figures/                  aggregate figures (summary.png: the whole dataset on one page)
+    results.csv               the main results (evidence.py), behind figures/results.png
+    figures/                  results.png: the run in plain language; technical/: the rest
     examples/<example_id>/    summary.json, the per-example CSVs, activations.npz (optional),
                               figures; done.json when finished
 
@@ -52,7 +53,7 @@ from PIL import Image
 from benchmark.dataset import load_pairs
 from benchmark.items import BLANK, Item
 from benchmark.run import _git, _package_versions
-from interpretability import summary, viz
+from interpretability import evidence, story, summary, viz
 from interpretability.adapters import (
     VisualAdapter,
     VisualHook,
@@ -85,7 +86,7 @@ ANALYSIS_DEFAULTS = {"modes": ["contrastive", "single_image"], "min_delta": 1.0,
                      "patching": {}}
 
 BF16_STEP = 0.3  # Step 2 margins come from bfloat16 logits: allow for their rounding
-MAX_TOKEN_TABLE = 100  # runs with more examples keep their token tables per example only
+MAX_TOKEN_ROWS = 500_000  # larger token tables are kept per example only
 
 log = logging.getLogger("whitebox")
 
@@ -240,12 +241,14 @@ def _ranks(scores: np.ndarray, delta: float) -> tuple[np.ndarray, np.ndarray, np
     return order, rank, abs_rank
 
 
-def _box_stats(pair: dict, side: str, a, oriented: np.ndarray) -> tuple[Any, float, float]:
+def _box_stats(pair: dict, side: str, a, oriented: np.ndarray, root: Path
+               ) -> tuple[Any, float, float]:
     """(per-token coverage or None, box area fraction, share of the positive oriented score
     inside the boxes of image `side`); NaNs when the boxes are not usable."""
-    if not viz.boxes_usable(pair, side):
+    boxes = evidence.boxes(pair, side, root)
+    if not boxes:
         return None, float("nan"), float("nan")
-    cov = viz.rationale_coverage(pair[f"rationale_boxes_{side}"], a)
+    cov = evidence.coverage(boxes, a)
     pos = np.clip(oriented, 0, None)
     frac = float((pos * cov).sum() / pos.sum()) if pos.sum() > 0 else float("nan")
     return cov, float(cov.mean()), frac
@@ -377,7 +380,7 @@ def run_contrastive(lm, vision, ex: Example, caps: dict, an, info, flags, ex_dir
 
     order, rank, abs_rank = _ranks(scores, delta)
     s = -1.0 if delta < 0 else 1.0
-    cov, area, frac = _box_stats(ex.pair, ex.clean_side, grid, s * scores)
+    cov, area, frac = _box_stats(ex.pair, ex.clean_side, grid, s * scores, root)
     both = (_padding_mask(root / info["clean_image"], grid)
             & _padding_mask(root / info["corrupted_image"], grid))
     pad_area, pad_score = _padding_stats(both, scores)
@@ -418,7 +421,7 @@ def run_single_image(lm, vision, ex: Example, role: str, caps: dict, ref: dict, 
     # the boxes mark the cues of the image's own culture: evidence for "True" under its own
     # statement, for "False" under the other culture's
     toward = support if role == "matching" else -support
-    cov, area, frac = _box_stats(ex.pair, side, grid, toward)
+    cov, area, frac = _box_stats(ex.pair, side, grid, toward, root)
     pad = _padding_mask(root / item.images[0], grid)
     pad_area, pad_score = _padding_stats(pad, support)
     info |= {f"{p}image": item.images[0], f"{p}item_id": item.item_id,
@@ -439,6 +442,19 @@ def run_single_image(lm, vision, ex: Example, role: str, caps: dict, ref: dict, 
     return {"support": support, "order": order, "patch": patch, "tok": tok, "m_image": img["m"],
             "m_grey": m_grey, "m_ref": ref["m"], "effect": effect, "side": side,
             "adapter": grid, "arrays": {f"{role}_{k}": v for k, v in at["arrays"].items()}}
+
+
+def _technical(d: Path) -> Path:
+    (d / "technical").mkdir(parents=True, exist_ok=True)
+    return d / "technical"
+
+
+def _explain(d: Path, root: Path, info: dict, pair: dict, single: dict, model: str) -> Path:
+    """The plain-language figure of an example."""
+    maps = {r: {"values": s["support"], "adapter": s["adapter"], "side": s["side"],
+                "m": s["m_image"], "boxes": evidence.boxes(pair, s["side"], root)}
+            for r, s in single.items()}
+    return story.plot_example(d / "explained.png", root, info, pair, maps, model)
 
 
 def run_example(lm: LoadedModel, ex: Example, cfg: dict[str, Any], ex_dir: Path,
@@ -540,11 +556,12 @@ def run_example(lm: LoadedModel, ex: Example, cfg: dict[str, Any], ex_dir: Path,
     if figures and ran:
         try:
             if contrastive is not None:
-                viz.plot_contrastive(ex_dir, root, info, ex.pair, contrastive["grid"],
+                viz.plot_contrastive(_technical(ex_dir), root, info, ex.pair, contrastive["grid"],
                                      contrastive["scores"], contrastive["order"],
                                      contrastive["patch"])
             if single:
-                viz.plot_single_image(ex_dir, root, info, ex.pair, a, single)
+                _explain(ex_dir, root, info, ex.pair, single, cfg.get("model", ""))
+                viz.plot_single_image(_technical(ex_dir), root, info, ex.pair, a, single)
         except Exception as e:  # a figure must not lose the numbers
             log.exception("%s: figure failed: %s: %s", ex.example_id, type(e).__name__, e)
     return info
@@ -569,8 +586,8 @@ def _collect(run_dir: Path, ids: list[str]) -> dict[str, pd.DataFrame]:
     return out
 
 
-def write_tables(run_dir: Path, ids: list[str] | None = None, figures: bool = True
-                 ) -> list[Path]:
+def write_tables(run_dir: Path, ids: list[str] | None = None, figures: bool = True,
+                 root: Path = ROOT, dataset: str = "data/final/pairs.jsonl") -> list[Path]:
     """Rebuild the run-level tables, summary.csv, timing.json and aggregate figures from the
     per-example files (no model needed; also works on a run that was cut short)."""
     run_dir = Path(run_dir)
@@ -583,7 +600,7 @@ def write_tables(run_dir: Path, ids: list[str] | None = None, figures: bool = Tr
     for key, name in (("tokens", "token_attributions.csv"), ("patching", "patching.csv"),
                       ("si_tokens", "single_image_tokens.csv"),
                       ("si_patching", "single_image_patching.csv")):
-        if key.endswith("tokens") and len(ids) > MAX_TOKEN_TABLE:
+        if key.endswith("tokens") and len(t[key]) > MAX_TOKEN_ROWS:
             continue  # hundreds of MB: kept per example only
         if not t[key].empty:
             t[key].to_csv(run_dir / name, index=False)
@@ -598,6 +615,9 @@ def write_tables(run_dir: Path, ids: list[str] | None = None, figures: bool = Tr
     ex.to_csv(run_dir / "examples.csv", index=False)
     table = summary.summarize(df, metrics)
     table.to_csv(run_dir / "summary.csv", index=False)
+    pairs = {p["pair_id"]: p for p in load_pairs(root / dataset)}
+    results = evidence.run_metrics(run_dir, pairs, root)
+    results.to_csv(run_dir / "results.csv", index=False)
     runs = run_dir / "runs.jsonl"
     lines = runs.read_text(encoding="utf-8").splitlines() if runs.exists() else []
     load = [r["model"]["load_seconds"] for r in map(json.loads, lines) if r.get("model")]
@@ -607,8 +627,10 @@ def write_tables(run_dir: Path, ids: list[str] | None = None, figures: bool = Tr
     if not figures:
         return []
     cat = ex["category"].where(ex["category"] != "unknown", ex["margin_category"])
-    return [viz.plot_summary(run_dir / "figures", df, table, run_dir.name),
-            *viz.plot_aggregate(run_dir / "figures", ex.assign(category=cat), t["patching"],
+    tech = _technical(run_dir / "figures")
+    return [story.plot_run(results, run_dir.name, len(df), run_dir / "figures/results.png"),
+            viz.plot_summary(tech, df, table, run_dir.name),
+            *viz.plot_aggregate(tech, ex.assign(category=cat), t["patching"],
                                 t["si_patching"])]
 
 
@@ -640,7 +662,7 @@ def render_figures(run_dir: Path, root: Path = ROOT) -> list[Path]:
         if (d / "token_attributions.csv").exists() and "delta_m" in info:
             tok = pd.read_csv(d / "token_attributions.csv").sort_values("token")
             scores = tok["atp_score"].to_numpy()
-            paths += viz.plot_contrastive(d, root, info, pair, grid_of(tok), scores,
+            paths += viz.plot_contrastive(_technical(d), root, info, pair, grid_of(tok), scores,
                                           ranking(scores, info["delta_m"]),
                                           pd.read_csv(d / "patching.csv"))
         if (d / "single_image_tokens.csv").exists():
@@ -660,8 +682,9 @@ def render_figures(run_dir: Path, root: Path = ROOT) -> list[Path]:
                                 "side": info["direction"] if role == "matching"
                                 else ("B" if info["direction"] == "A" else "A")}
             single = {r: single[r] for r in ("matching", "other") if r in single}
-            paths += viz.plot_single_image(d, root, info, pair, base, single)
-    return paths + write_tables(run_dir, ids)
+            paths.append(_explain(d, root, info, pair, single, last["config"]["model"]))
+            paths += viz.plot_single_image(_technical(d), root, info, pair, base, single)
+    return paths + write_tables(run_dir, ids, root=root, dataset=last["config"]["dataset"])
 
 
 def run_whitebox(config_path: Path, resume: bool = False, max_examples: int | None = None,
@@ -773,7 +796,7 @@ def run_whitebox(config_path: Path, resume: bool = False, max_examples: int | No
         ids = [e.example_id for e in examples]
         try:
             if all((run_dir / "examples" / i / "summary.json").exists() for i in ids):
-                write_tables(run_dir, ids, cfg["analysis"]["figures"])
+                write_tables(run_dir, ids, cfg["analysis"]["figures"], root, cfg["dataset"])
             else:
                 log.info("other parts of this run are unfinished: the last one to finish "
                          "writes the summary (or use --summary)")

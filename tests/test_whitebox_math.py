@@ -485,7 +485,7 @@ def test_figures_render_on_synthetic_results(tmp_path):
 
 def test_rationale_coverage():
     pytest.importorskip("matplotlib")
-    from interpretability.viz import rationale_coverage
+    from interpretability.evidence import coverage as rationale_coverage
 
     a = VisualAdapter("toy", "connector", 2, 2, "")
     cov = rationale_coverage([[0, 0, 500, 500]], a, res=100)

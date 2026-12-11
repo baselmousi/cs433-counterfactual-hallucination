@@ -80,7 +80,7 @@ drop is the region's support for "True". Nothing is estimated. Config: `method: 
   whole image (must give the blurred image's margin, flag `full_ablation_mismatch`).
 * Checks in summary.csv: `*_padding`, score density on blank grey bars (1 = like the picture, 0 =
   none; low is necessary, not sufficient: blurring a blank area barely changes it);
-  `*_box_excess`, score inside the annotators' boxes above chance (pilot pairs only).
+  `*_box_excess`, score inside the annotators' boxes above chance.
 
 ### Why not Attribution Patching on visual tokens
 
@@ -154,7 +154,16 @@ WB_TEST=1 bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/compare_blu
 bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/compare_blur.yaml all
 bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/compare_atp.yaml all
 python3 scripts/whitebox_status.py compare     # progress and errors
-uv run --extra hf --extra whitebox python scripts/compare_whitebox.py   # comparison.csv / .png
+uv run --extra hf --extra whitebox python scripts/compare_whitebox.py compare   # tables, figures
+```
+
+**The full run**: the same on every pair (842 examples per model and method, 24 h limit):
+
+```bash
+bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/full_blur.yaml all
+bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/full_atp.yaml all
+python3 scripts/whitebox_status.py full
+uv run --extra hf --extra whitebox python scripts/compare_whitebox.py full
 ```
 
 **Check the method first** on 40 examples, and look at `*_padding` and `*_box_excess` in
@@ -248,28 +257,45 @@ Flags: `low_separation`, `corrupted_favoured` (delta_m < 0), `full_patch_mismatc
 `si_<role>_small_image_effect` (|m_image − m_grey| < min_delta), `si_<role>_full_ablation_mismatch`,
 `si_<role>_not_aligned`.
 
-### Figures
+### Figures for any reader (`story.py`)
+
+| figure | question |
+|---|---|
+| `examples/<id>/explained.png` | one description, its two images: what the model answers and which parts push the answer |
+| `figures/results.png` | one model on one page |
+| `comparison_<set>/0_the_test.png` | what the experiment is |
+| `comparison_<set>/1_answers.png` | can the models tell the two cultures apart? |
+| `comparison_<set>/2_what_makes_them_say_true.png` | how often they answer True to each kind of image |
+| `comparison_<set>/3_fooled_models.png` | correlation of an image's heatmaps under its own and the other culture's statement, when the model accepts both statements or only the right one |
+| `comparison_<set>/4_models_vs_people.png` | evidence inside the annotators' boxes, above chance; controls: the boxes of other images, and a heatmap that points at the centre |
+| `comparison_<set>/5_can_we_trust_the_heatmaps.png` | do the heatmaps predict the measured effect of random groups of regions, within an image? do they ignore blank areas? |
+
+The numbers are in `results.csv` (per run and in `comparison_<set>/`; definitions in
+`evidence.py`). An image is *fooled* when the model accepts both statements about it. That its
+two heatmaps are then more alike may partly follow from giving the same answer twice.
+
+### Technical figures (`technical/` subfolders)
 
 Shared conventions: margins in nats of `m = log-odds(True vs False)` (m > 0: answers True); token
 maps always use red = pushes towards True, blue = towards False, symmetric scale in nats, shared
 by the maps of a figure; black outlined cells = 5 top-ranked tokens; dashed boxes = annotated
 rationale boxes (`rationale_boxes_*` in `pairs.jsonl`, 0–1000 coordinates of the original image,
-scaled onto the squashed image; pilot images only).
+moved into Batch 1's framed copies and scaled onto the squashed image).
 
 | figure | what it shows |
 |---|---|
-| `examples/<id>/contrastive_map.png` | both images with their rationale boxes; AtP scores on each; margin for no / grey / matching / other image; margin after patching top-k vs random k tokens |
-| `examples/<id>/contrastive_validation.png` | predicted vs measured effect of each intervention; strongest tokens; concentration of the scores (dashed: uniform) |
-| `examples/<id>/single_image_map.png` | per image: rationale boxes; map of the support for "True" (red: this region pushes towards True, blue: towards False); margins; margin after removing the top vs random regions |
-| `examples/<id>/single_image_validation.png` | the same validation panels, one row per image |
-| `figures/summary.png` | **the whole dataset on one page**: answers on the two images; margin by image shown; margin gap; score wasted on blank padding; patching and greying-out curves, top-scoring vs random regions; predicted vs measured effects; agreement with the annotators' boxes |
-| `figures/baseline_margins.png` | m_clean vs m_corr by Step 2 category; margin ladder per example (no image, grey, matching, other) |
-| `figures/atp_vs_patching.png` | all contrastive interventions, predicted vs measured; recovery [%] by intervention type |
-| `figures/recovery_vs_k.png` | does the ranking beat chance? recovery (contrastive) and image effect removed (single image) vs k, top vs random, per example and median |
-| `figures/evidence_concentration.png` | % of tokens holding 50% of the score, by Step 2 category (localised vs diffuse evidence) |
-| `figures/rationale_box_mass.png` | share of the positive score inside the rationale boxes vs the boxes' area (chance), per example |
+| `examples/<id>/technical/contrastive_map.png` | both images with their rationale boxes; AtP scores on each; margin for no / grey / matching / other image; margin after patching top-k vs random k tokens |
+| `examples/<id>/technical/contrastive_validation.png` | predicted vs measured effect of each intervention; strongest tokens; concentration of the scores (dashed: uniform) |
+| `examples/<id>/technical/single_image_map.png` | per image: rationale boxes; map of the support for "True" (red: this region pushes towards True, blue: towards False); margins; margin after removing the top vs random regions |
+| `examples/<id>/technical/single_image_validation.png` | the same validation panels, one row per image |
+| `figures/technical/summary.png` | **the whole dataset on one page**: answers on the two images; margin by image shown; margin gap; score wasted on blank padding; patching and greying-out curves, top-scoring vs random regions; predicted vs measured effects; agreement with the annotators' boxes |
+| `figures/technical/baseline_margins.png` | m_clean vs m_corr by Step 2 category; margin ladder per example (no image, grey, matching, other) |
+| `figures/technical/atp_vs_patching.png` | all contrastive interventions, predicted vs measured; recovery [%] by intervention type |
+| `figures/technical/recovery_vs_k.png` | does the ranking beat chance? recovery (contrastive) and image effect removed (single image) vs k, top vs random, per example and median |
+| `figures/technical/evidence_concentration.png` | % of tokens holding 50% of the score, by Step 2 category (localised vs diffuse evidence) |
+| `figures/technical/rationale_box_mass.png` | share of the positive score inside the rationale boxes vs the boxes' area (chance), per example |
 
-Runs of more than 100 examples keep the token tables per example only. The behavioural category
+The behavioural category
 comes from Step 2 when its run exists, else from the white-box margins (`margin_category`).
 
 Reading order: `summary.png`, `baseline_margins.png` (is there a margin to explain, and does the image matter
@@ -279,7 +305,7 @@ the per-example maps for the cases of interest.
 **Rationale-box statistics** (`pos_attr_in_rationale_frac` vs `rationale_area_frac`, and
 `si_<role>_evidence_in_own_boxes_frac` vs `si_<role>_own_box_area_frac`): share of the positive
 (towards-clean, resp. in-the-direction-of-the-image-effect) score in cells covered by that image's
-rationale boxes, against the area those boxes cover (chance). Pilot images only. Descriptive.
+rationale boxes, against the area those boxes cover (chance). Descriptive.
 
 ## 5. What was tested and what was not
 

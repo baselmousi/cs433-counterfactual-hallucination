@@ -1,13 +1,13 @@
 # Cross-model comparison, 70 pairs x 2 statements: Attribution Patching on the visual tokens.
 # compare_blur.yaml and compare_atp.yaml use the same examples and regions.
 #   bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/compare_atp.yaml all
-#   python scripts/compare_whitebox.py        (afterwards: comparison.csv, comparison.png)
+#   python scripts/compare_whitebox.py compare    (afterwards: tables and figures)
 run_id: compare_atp_{model}
 dataset: data/final/pairs.jsonl
 prompt_id: tf_v1
 selection:
   mode: all
-  n_examples: {pilot: 40, batch1: 100}   # 20 + 50 pairs; only pilot pairs have boxes
+  n_examples: {pilot: 40, batch1: 100}   # 20 + 50 pairs
   step2_run: auto:full             # adds the Step 2 categories if that run exists
 analysis:
   modes: [contrastive, single_image]   # other image <- matching image; each image <- grey image

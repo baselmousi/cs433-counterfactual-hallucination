@@ -10,8 +10,8 @@ Conventions used in every figure:
 * maps are drawn on the image as the model sees it: squashed to a square (Gemma, SmolVLM) or with
   its aspect ratio (Qwen). A token's cell is a fixed normalised region of the image, so rationale
   boxes (0-1000 coordinates of the original image) can be drawn at the same scale.
-  Batch 1 images are framed display copies while their boxes refer to the original image, so
-  boxes are drawn (and box statistics computed) for pilot images only.
+  Batch 1 images are framed display copies while their boxes refer to the original image:
+  evidence.boxes() moves them into the frame.
 * black outlined cells: the five tokens ranked highest for the quantity explained
   (contrastive: towards the matching image's margin; single image: in the direction in which
   the image moves m away from the grey image).
@@ -36,6 +36,7 @@ from matplotlib.patches import Rectangle  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from interpretability.adapters import VisualAdapter  # noqa: E402
+from interpretability.evidence import boxes as _boxes_of  # noqa: E402
 from interpretability.summary import MODES  # noqa: E402
 from interpretability.summary import k_column as _k_column  # noqa: E402
 
@@ -63,29 +64,6 @@ plt.rcParams.update({"font.size": 10, "axes.titlesize": 10.5, "axes.labelsize": 
 
 
 # --- geometry helpers -------------------------------------------------------------------------
-
-
-def boxes_usable(pair: dict, side: str) -> bool:
-    return pair.get(f"image_source_{side}") == "pilot_original" and bool(
-        pair.get(f"rationale_boxes_{side}"))
-
-
-def rationale_coverage(boxes: list[list[float]], adapter: VisualAdapter, res: int = 200
-                       ) -> np.ndarray:
-    """Fraction of each token cell covered by the union of boxes [x0, y0, x1, y1] (0-1000)."""
-    mask = np.zeros((res, res), dtype=bool)
-    for x0, y0, x1, y1 in boxes:
-        c0, c1 = sorted((int(round(x0 / 1000 * res)), int(round(x1 / 1000 * res))))
-        r0, r1 = sorted((int(round(y0 / 1000 * res)), int(round(y1 / 1000 * res))))
-        mask[r0:r1, c0:c1] = True
-    cov = np.zeros(adapter.n_tokens)
-    for i in range(adapter.n_tokens):
-        x0, y0, x1, y1 = adapter.cell_box(i)
-        r0, r1 = int(round(y0 * res)), int(round(y1 * res))
-        c0, c1 = int(round(x0 * res)), int(round(x1 * res))
-        cell = mask[r0:r1, c0:c1]
-        cov[i] = cell.mean() if cell.size else 0.0
-    return cov
 
 
 def _load(path: Path, adapter: VisualAdapter) -> np.ndarray:
@@ -307,8 +285,7 @@ def plot_contrastive(out: Path, root: Path, info: dict[str, Any], pair: dict,
     img_c, img_x = (_load(root / pair[f"image_{s}"], adapter) for s in (c, x))
     vmax = _map_vmax(scores)
     top = [int(t) for t in order[:5]]
-    box_c = pair[f"rationale_boxes_{c}"] if boxes_usable(pair, c) else None
-    box_x = pair[f"rationale_boxes_{x}"] if boxes_usable(pair, x) else None
+    box_c, box_x = (_boxes_of(pair, s, root) for s in (c, x))
 
     fig = plt.figure(figsize=(15, 9.5), layout="constrained")
     fig.suptitle(_header(info, "Contrastive"), weight="bold")
@@ -361,7 +338,7 @@ def plot_single_image(out: Path, root: Path, info: dict[str, Any], pair: dict,
         s = single[role]
         grid = s.get("adapter", adapter)
         img = _load(root / pair[f"image_{s['side']}"], grid)
-        boxes = pair[f"rationale_boxes_{s['side']}"] if boxes_usable(pair, s["side"]) else None
+        boxes = _boxes_of(pair, s["side"], root)
         _image_panel(ax[i][0], img, f"{role.capitalize()} image ({s['side']})", boxes,
                      "lime" if role == "matching" else "orange")
         _map_panel(ax[i][1], img, s["support"], grid, vmax,

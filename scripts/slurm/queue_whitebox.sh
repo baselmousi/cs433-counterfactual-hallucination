@@ -3,8 +3,9 @@
 #
 #     bash scripts/slurm/queue_whitebox.sh <kuma|qcri> <config> <model...|all>
 #
-# <config>  configs/whitebox/all_models_manual.yaml, all_models_step2.yaml or all_pairs.yaml
-# WB_TIME=HH:MM:SS before the command overrides the time limit (all_pairs runs: 24 h).
+# <config>  configs/whitebox/all_models_manual.yaml, all_models_step2.yaml, full_blur.yaml,
+#           full_atp.yaml...
+# WB_TIME=HH:MM:SS before the command overrides the time limit (all_pairs and full runs: 24 h).
 # WB_SHARDS=4 before the command splits each model's run over 4 jobs (4 GPUs, about 4x faster).
 # WB_TEST=1 before the command runs only a few examples spread over the selection (30 minutes at
 # most); the real run afterwards keeps them.
@@ -52,7 +53,7 @@ for MODEL in "${MODELS[@]}"; do
     if [[ ",$clusters," != *",$CLUSTER,"* ]]; then
         echo "$MODEL: does not fit on one GPU of $CLUSTER (allowed: $clusters); skipped"; continue
     fi
-    if [[ "$CONFIG" == *all_pairs* ]]; then time=24:00:00; fi
+    if [[ "$CONFIG" == *all_pairs* || "$CONFIG" == */full_* ]]; then time=24:00:00; fi
     test=""
     if [ -n "${WB_TEST:-}" ]; then time=00:30:00; test="--shard 1/35"; fi
     time=${WB_TIME:-$time}

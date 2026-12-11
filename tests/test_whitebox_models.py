@@ -415,7 +415,8 @@ def test_whole_example(arch, method, level, reference, sizes, tmp_path):
     assert info["status"] == "ok"
     assert ("not_aligned" in info["flags"]) is (not aligned)
     assert "mismatch" not in info["flags"] and "generate" not in info["flags"]
-    made = {p.name for p in tmp_path.glob("*.png")}
+    assert (tmp_path / "explained.png").exists()
+    made = {p.name for p in (tmp_path / "technical").glob("*.png")}
     want = {"single_image_map.png", "single_image_validation.png"}
     assert made == want | ({"contrastive_map.png", "contrastive_validation.png"} if aligned
                            else set())
@@ -505,20 +506,20 @@ def test_all_pairs_run(arch, tmp_path, monkeypatch):
     assert top.loc["contrastive_0.1_top", "n_examples"] == contrastive
     timing = json.loads((run / "timing.json").read_text())
     assert timing["examples_timed"] == 8 and timing["seconds_per_forward_pass"] > 0
-    assert (run / "figures/summary.png").stat().st_size > 10_000
+    assert (run / "figures/technical/summary.png").stat().st_size > 10_000
     # one map per image and statement, and the comparison of an image's two maps
     assert top.loc["same_image_map_corr", "n_examples"] == 8
     tok = pd.read_csv(run / "single_image_tokens.csv")
     assert tok.groupby(["example_id", "image_role"]).ngroups == 16
     with_figures = [d for d in (run / "examples").iterdir()
-                    if (d / "single_image_map.png").exists()]
+                    if (d / "explained.png").exists()]
     assert 2 <= len(with_figures) < 8
     # rebuilt from the per-example files alone, as after a job that hit its time limit
-    for name in ("summary.csv", "timing.json", "examples.csv", "figures/summary.png"):
+    for name in ("summary.csv", "timing.json", "examples.csv", "figures/results.png"):
         (run / name).unlink()
     wb.write_tables(run)
     pd.testing.assert_frame_equal(pd.read_csv(run / "summary.csv"), table)
-    assert (run / "figures/summary.png").exists()
+    assert (run / "figures/results.png").exists() and (run / "results.csv").exists()
 
 
 def test_split_run_gives_the_same_results(tmp_path, monkeypatch):
