@@ -1,0 +1,12 @@
+# Core grid on the full dataset (pilot + Batch 1), one model per run_id.
+# run_id tag vt256: at most 256 visual tokens per image (see the model config).
+# Submitted by scripts/slurm/run_full.sh gemma3_4b full (or queue_models.sh).
+run_id: full_gemma3_4b_vt256
+dataset: data/final/pairs.jsonl
+subset: all
+models: [gemma3_4b]
+conditions:
+  tf: [tf_v0, tf_v1, tf_v2, tf_v3]
+  blank: [tf_v1]
+  text_only: [tf_v1]
+  fc: [fc_v1]

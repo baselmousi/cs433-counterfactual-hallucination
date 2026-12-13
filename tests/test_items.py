@@ -148,7 +148,7 @@ def test_item_to_dict():
 # --- prompt files ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("prompt_id", ["tf_v1", "tf_v2", "tf_v3"])
+@pytest.mark.parametrize("prompt_id", ["tf_v0", "tf_v1", "tf_v2", "tf_v3"])
 def test_tf_prompt_files(prompt_id):
     p = load_prompt(prompt_id)
     assert p.prompt_id == prompt_id

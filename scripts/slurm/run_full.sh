@@ -1,8 +1,8 @@
 #!/bin/bash
 # Run the core grid for ONE model on its GPU(s) (one by default; --gres=gpu:N for a model whose
 # config says device_map: auto), then write its reports (all pairs and the
-# unanimous subset). Config: configs/experiments/pilot_full_<model>.yaml (pilot) or
-# full_<model>.yaml (full); the run_id is read from it.
+# unanimous subset). Config: configs/experiments/pilot_full_<model>.yaml (pilot), or
+# <split>_<model>.yaml for any other split (full, tf_v0_512); the run_id is read from it.
 #
 # Usually submitted by queue_models.sh, which adds the partition, GPU, CPUs, memory and time
 # for the model and cluster. By hand, from the repo root, after setup_env.sh, download_models.sh
@@ -25,12 +25,11 @@ export PATH="$HOME/.local/bin:$PATH"
 export UV_NO_SYNC=1        # keep the environment setup_env.sh made (and its torch swap, if any)
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 
-MODEL=${1:?usage: run_full.sh <model> [pilot|full]}
+MODEL=${1:?usage: run_full.sh <model> [pilot|full|tf_v0_512]}
 SPLIT=${2:-full}
 case "$SPLIT" in
     pilot) CONFIG=configs/experiments/pilot_full_${MODEL}.yaml ;;
-    full)  CONFIG=configs/experiments/full_${MODEL}.yaml ;;
-    *)     echo "split must be pilot or full, got '$SPLIT'"; exit 2 ;;
+    *)     CONFIG=configs/experiments/${SPLIT}_${MODEL}.yaml ;;
 esac
 if [ ! -f "$CONFIG" ]; then echo "no such config: $CONFIG"; exit 2; fi
 

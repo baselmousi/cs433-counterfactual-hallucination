@@ -1,5 +1,4 @@
-# Gemma 3 4B it: Mac smoke sibling of the Gemma 3 configs (identical template, processor and
-# tokenizer files), not for results.
+# Gemma 3 4B it (8.6 GB bf16): one L40S.
 # Gated (Gemma terms): needs HF_TOKEN of an account that accepted the license. bf16 only
 # (Gemma 3 overflows in fp16). No default system prompt; no thinking mode.
 backend: hf
