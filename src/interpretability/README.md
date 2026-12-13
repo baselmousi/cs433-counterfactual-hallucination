@@ -1,5 +1,7 @@
 # Step 3: white-box interpretability (Attribution Patching + activation patching)
 
+Exactly what each experiment feeds the model: [EXPERIMENTS.md](EXPERIMENTS.md).
+
 Question: *which visual tokens, as the language model receives them, causally drive the model's
 True/False decision for a cultural description, and do they match the visual evidence the
 annotators validated?*
@@ -232,6 +234,13 @@ back from the cluster or after changing `viz.py`:
 uv run --extra hf --extra whitebox python scripts/run_whitebox.py --figures-only results/whitebox/<run_id>
 ```
 
+A run copied without its example folders (as the full runs are) keeps everything in its tables:
+`--examples` draws the figures of chosen examples from them (example ids, pair ids, or `all`):
+
+```bash
+uv run --extra hf --extra whitebox python scripts/run_whitebox.py --figures-only results/whitebox/full_blur_qwen3_vl_8b --examples v4-2 web-1346__descA__tf_v1
+```
+
 ## 4. Outputs: `results/whitebox/<run_id>/`
 
 Like Step 2's `results/<run_id>/` (gitignored). An existing directory is never overwritten
@@ -266,13 +275,15 @@ Flags: `low_separation`, `corrupted_favoured` (delta_m < 0), `full_patch_mismatc
 | `comparison_<set>/0_the_test.png` | what the experiment is |
 | `comparison_<set>/1_answers.png` | can the models tell the two cultures apart? |
 | `comparison_<set>/2_what_makes_them_say_true.png` | how often they answer True to each kind of image |
-| `comparison_<set>/3_fooled_models.png` | correlation of an image's heatmaps under its own and the other culture's statement, when the model accepts both statements or only the right one |
+| `comparison_<set>/3_one_image_two_descriptions.png` | correlation of an image's heatmaps under its own and the other culture's statement, for images the model accepts with both statements and for images it accepts only with their own |
 | `comparison_<set>/4_models_vs_people.png` | evidence inside the annotators' boxes, above chance; controls: the boxes of other images, and a heatmap that points at the centre |
 | `comparison_<set>/5_can_we_trust_the_heatmaps.png` | do the heatmaps predict the measured effect of random groups of regions, within an image? do they ignore blank areas? |
+| `comparison_<set>/6_contrastive.png` | Attribution Patching runs: the other image with the 10% of regions ranked first (or 10% at random) taken from the matching image: median share of the margin gap recovered |
 
 The numbers are in `results.csv` (per run and in `comparison_<set>/`; definitions in
-`evidence.py`). An image is *fooled* when the model accepts both statements about it. That its
-two heatmaps are then more alike may partly follow from giving the same answer twice.
+`evidence.py`). An image *passes for both cultures* when the model accepts it with both
+statements. That its two heatmaps are then more alike may partly follow from giving the same
+answer twice.
 
 ### Technical figures (`technical/` subfolders)
 

@@ -45,6 +45,12 @@ def make_run(root, method, model, maps, n=6, name="compare"):
                        "predicted_effect": x, "patch_effect": 2 * x + 5 * i}
                       for r in ("matching", "other") for x in (0.0, 1.0)]).to_csv(
             e / "single_image_patching.csv", index=False)
+        if method == "atp":  # contrastive: top 10% recovers 60%, random 10% 10% and 30%
+            pd.DataFrame([{"example_id": eid, "kind": k, "frac": 0.1, "recovery": r}
+                          for k, r in (("top_group", 0.6), ("random_group", 0.1),
+                                       ("random_group", 0.3), ("all", 1.0))]
+                         + [{"example_id": eid, "kind": "top_group", "frac": 0.2,
+                             "recovery": 0.9}]).to_csv(e / "patching.csv", index=False)
     ids = [x.name for x in (d / "examples").iterdir()]
     pd.DataFrame({"example_id": ids, "selected": True}).to_csv(d / "selection.csv", index=False)
     return d
@@ -73,13 +79,19 @@ def test_run_metrics(tmp_path):
     assert v["inverted"] == 0 and v["true_no_image"] == 100 and v["true_grey"] == 0
     assert v["padding"] == pytest.approx(0.5)
     # the fooled pair's images have the same map under both statements, the right pair's do not
-    assert v["similarity_fooled"] == pytest.approx(1)
-    assert v["similarity_right"] == pytest.approx(-1)
+    assert v["similarity_both"] == pytest.approx(1)
+    assert v["similarity_own_only"] == pytest.approx(-1)
     assert v["similarity_difference"] == pytest.approx(2)
     # all positive evidence on the left, boxes on the left for 4 images of 6
     assert v["human_own"] == pytest.approx((4 * 50 - 2 * 50) / 6)
     assert v["human_control"] == pytest.approx((4 * 0 + 2 * 50) / 6)
     assert v["prediction"] == pytest.approx(1)  # 2x + a constant per example
+    assert "contrastive_top" not in v  # blurring has no contrastive mode
+    c = evidence.run_metrics(make_run(tmp_path, "atp", "m", left_map), pilot_pairs(),
+                             tmp_path).set_index("metric")["value"]
+    assert c["contrastive_top"] == pytest.approx(60)
+    assert c["contrastive_random"] == pytest.approx(20)
+    assert c["contrastive_top_beats_random"] == 100
     # the same from the run's tables alone (a run copied without its example folders)
     evidence.load_examples(d).to_csv(tmp_path / "e.csv", index=False)
     tables = {n: evidence._load(d, n) for n in ("single_image_tokens.csv",
@@ -133,7 +145,8 @@ def test_comparison(tmp_path, monkeypatch):
     names = ["gemma3_12b", "gemma3_4b", "internvl3_5_14b", "internvl3_5_8b", "qwen2_5_vl_3b",
              "qwen2_5_vl_7b", "qwen3_vl_2b", "qwen3_vl_4b", "qwen3_vl_8b"]
     one = t[(t["model"] == "qwen2_5_vl_7b") & (t["method"] == "blur")]
-    both = pd.concat([one.assign(model=m, method=k) for m in names for k in compare.METHODS])
+    both = pd.concat([t[(t["model"] == "qwen2_5_vl_7b") & (t["method"] == k)].assign(model=m)
+                      for m in names for k in compare.METHODS])
     compare.plot_all(both, tmp_path / "out", [], tmp_path)
     for s in "AB":
         Image.new("RGB", (160, 120)).save(tmp_path / f"{s}.jpg")
@@ -142,7 +155,7 @@ def test_comparison(tmp_path, monkeypatch):
         tmp_path, tmp_path / "test.png")
     story.plot_run(one, "full_blur_qwen2_5_vl_7b", 6, tmp_path / "results.png")
     story.plot_run(one[one["metric"] == "correct"], "x", 6, tmp_path / "empty.png")
-    assert len(problems) == 8 and {k: v for k, v in problems.items() if v} == {}
+    assert len(problems) == 9 and {k: v for k, v in problems.items() if v} == {}
 
 
 @pytest.mark.parametrize("rows,cols,boxes", [(6, 10, True), (8, 8, False), (10, 6, True)])

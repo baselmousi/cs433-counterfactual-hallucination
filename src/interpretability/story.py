@@ -1,6 +1,6 @@
 """Figures for readers who do not know the project: one plain question each, no jargon.
 
-Colours mean the same everywhere: blue = right, orange = fooled / the other culture, grey = a
+Colours mean the same everywhere: blue = right, orange = wrong / the other culture, grey = a
 comparison. Heatmaps: red pushes the answer towards "True", blue towards "False".
 """
 
@@ -147,11 +147,11 @@ def plot_true_rates(table: pd.DataFrame, path: Path) -> Path:
 def plot_fooled(table: pd.DataFrame, path: Path) -> Path:
     models = by_score(table)
     methods = [m for m in METHOD_NAMES if ((table["method"] == m) & (
-        table["metric"] == "similarity_fooled")).any()]
+        table["metric"] == "similarity_both")).any()]
     fig, axes = plt.subplots(1, max(len(methods), 1), squeeze=False, sharey=True, sharex=True,
                              figsize=_figsize(len(models), 12), layout="constrained")
     for ax, method in zip(axes[0], methods, strict=False):
-        a, b = (_get(table, models, f"similarity_{k}", method) for k in ("right", "fooled"))
+        a, b = (_get(table, models, f"similarity_{k}", method) for k in ("own_only", "both"))
         y = np.arange(len(models))
         ax.hlines(y, a["value"], b["value"], color="#dddddd", lw=5, zorder=1)
         _dots(ax, a, y, RIGHT)
@@ -162,11 +162,11 @@ def plot_fooled(table: pd.DataFrame, path: Path) -> Path:
         ax.axvline(0, color=SOFT, lw=1)
         ax.set_xlabel("similarity of the evidence  (0 = unrelated, 1 = identical)",
                       fontsize=11.5)
-    _titles(fig, "When fooled, models use more similar evidence for both cultures",
-            "One image, two descriptions: does the model rely on the same parts of the image?")
+    _titles(fig, "An image that passes for both cultures gets similar evidence for both",
+            "One image, tested with both descriptions: does the model rely on the same parts?")
     _bottom_legend(fig, [Line2D([], [], marker="o", ls="none", ms=10, color=c, label=lab)
-                         for c, lab in ((RIGHT, "Accepts only the right description"),
-                                        (FOOLED, "Fooled: accepts both"))])
+                         for c, lab in ((RIGHT, "Image accepted only with its own description"),
+                                        (FOOLED, "Image accepted with both descriptions"))])
     return viz._save(fig, path)
 
 
@@ -198,6 +198,32 @@ def plot_human(table: pd.DataFrame, path: Path) -> Path:
         Line2D([], [], marker="o", ls="none", ms=10, mfc="white", mec=DARK, mew=1.8,
                label="Same model, areas from other images"),
         Line2D([], [], ls="--", color=DARK, label="Always pointing at the centre")], 3)
+    return viz._save(fig, path)
+
+
+def plot_contrastive(table: pd.DataFrame, path: Path) -> Path:
+    models = by_score(table)
+    t = table[table["method"] == "atp"]
+    fig, ax = plt.subplots(figsize=_figsize(len(models)), layout="constrained")
+    y = np.arange(len(models))
+    top, rnd = (_get(t, models, f"contrastive_{k}") for k in ("top", "random"))
+    ax.hlines(y, rnd["value"], top["value"], color="#dddddd", lw=5, zorder=1)
+    _dots(ax, rnd, y, DARK, hollow=True)
+    _dots(ax, top, y, RIGHT)
+    ax.axvline(0, color=SOFT, lw=1)
+    ax.axvline(100, color=SOFT, lw=1, ls=":")
+    _models_axis(ax, models)
+    _clean(ax)
+    ax.set_xlabel("share of the difference between the two images that 10% of the regions "
+                  "carry  [%]", fontsize=11.5)
+    _titles(fig, "Which parts of the right image make the difference?",
+            "The other culture's image, with 10% of its regions taken from the right image "
+            "(Attribution Patching)")
+    _bottom_legend(fig, [
+        Line2D([], [], marker="o", ls="none", ms=10, color=RIGHT,
+               label="The 10% that Attribution Patching ranks first"),
+        Line2D([], [], marker="o", ls="none", ms=10, mfc="white", mec=DARK, mew=1.8,
+               label="10% chosen at random")], 2)
     return viz._save(fig, path)
 
 
@@ -265,7 +291,7 @@ def plot_run(metrics: pd.DataFrame, name: str, n: int, path: Path) -> Path:
     """One model's results on one page."""
     m = metrics.set_index("metric").reindex(
         [k for k, *_ in CASES] + [k for k, *_ in IMAGES]
-        + ["similarity_right", "similarity_fooled", "human_own", "human_control"])
+        + ["similarity_own_only", "similarity_both", "human_own", "human_control"])
     fig, axes = plt.subplots(2, 2, figsize=(14, 9), layout="constrained")
 
     def bars(ax, keys, labels, colors, fmt, title, xlabel, limits=None):
@@ -297,9 +323,11 @@ def plot_run(metrics: pd.DataFrame, name: str, n: int, path: Path) -> Path:
     bars(axes[0][1], [k for k, *_ in IMAGES], [lab for _, lab, *_ in IMAGES],
          [c for *_, c, _ in IMAGES], "{:.0f}%", "What makes it answer “True”?",
          "how often it answers “True”  [%]", (0, 112))
-    bars(axes[1][0], ["similarity_right", "similarity_fooled"],
-         ["Accepts only the\nright description", "Fooled:\naccepts both"], [RIGHT, FOOLED],
-         "{:.2f}", "Does it use the same evidence for both cultures?",
+    bars(axes[1][0], ["similarity_own_only", "similarity_both"],
+         ["Image accepted only with\nits own description",
+          "Image accepted with\nboth descriptions"],
+         [RIGHT, FOOLED],
+         "{:.2f}", "One image, two descriptions: same evidence?",
          "similarity of the evidence  (0 = unrelated, 1 = identical)")
     bars(axes[1][1], ["human_own", "human_control"],
          ["This image's\nmarked areas", "Another image's\nmarked areas"], [RIGHT, GREY],

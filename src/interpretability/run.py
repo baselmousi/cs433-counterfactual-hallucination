@@ -634,9 +634,38 @@ def write_tables(run_dir: Path, ids: list[str] | None = None, figures: bool = Tr
                                 t["si_patching"])]
 
 
-def render_figures(run_dir: Path, root: Path = ROOT) -> list[Path]:
-    """Redraw every figure of a finished run from its saved CSV/JSON files (no model needed):
-    the grid comes from runs.jsonl, the pairs (for images and boxes) from the run's dataset."""
+TABLES = ("token_attributions.csv", "patching.csv", "single_image_tokens.csv",
+          "single_image_patching.csv")
+
+
+def restore_examples(run_dir: Path, wanted: list[str]) -> list[str]:
+    """Rebuild the per-example files (summary.json and CSVs) of some examples from the run's
+    tables, e.g. of a run copied without them. wanted: example ids, pair ids, or ["all"].
+    Returns the example ids."""
+    run_dir = Path(run_dir)
+    ex = pd.read_csv(run_dir / "examples.csv")
+    keep = ex["example_id"].isin(wanted) | ex["pair_id"].isin(wanted) | ("all" in wanted)
+    ex = ex[keep & (ex["status"] == "ok")]
+    ids = ex["example_id"].tolist()
+    tables = {n: pd.read_csv(run_dir / n) for n in TABLES if (run_dir / n).exists()}
+    tables = {n: t[t["example_id"].isin(ids)] for n, t in tables.items()}
+    for _, row in ex.iterrows():
+        d = run_dir / "examples" / row["example_id"]
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "summary.json").write_text(row.dropna().to_json(force_ascii=False), encoding="utf-8")
+        for name, t in tables.items():
+            part = t[t["example_id"] == row["example_id"]]
+            if len(part):
+                part.to_csv(d / name, index=False)
+    return ids
+
+
+def render_figures(run_dir: Path, root: Path = ROOT, only: list[str] | None = None
+                   ) -> list[Path]:
+    """Redraw the figures of a finished run from its saved CSV/JSON files (no model needed):
+    the grid comes from runs.jsonl, the pairs (for images and boxes) from the run's dataset.
+    only: just these examples (example or pair ids, or ["all"]), rebuilt from the run's tables
+    if their own files are missing; the run's tables and summary are then left as they are."""
     run_dir = Path(run_dir)
     runs = [json.loads(line) for line in (run_dir / "runs.jsonl").read_text(
         encoding="utf-8").splitlines() if line.strip()]
@@ -649,7 +678,11 @@ def render_figures(run_dir: Path, root: Path = ROOT) -> list[Path]:
         return replace(base, rows=int(tok["row"].max()) + 1, cols=int(tok["col"].max()) + 1)
 
     pairs = {p["pair_id"]: p for p in load_pairs(root / last["config"]["dataset"])}
+    (run_dir / "examples").mkdir(exist_ok=True)
     ids = sorted(d.name for d in (run_dir / "examples").iterdir() if d.is_dir())
+    if only:
+        ids = restore_examples(run_dir, only) if (run_dir / "examples.csv").exists() else [
+            i for i in ids if "all" in only or i in only or i.split("__")[0] in only]
     paths: list[Path] = []
     for eid in ids:
         d = run_dir / "examples" / eid
@@ -684,6 +717,8 @@ def render_figures(run_dir: Path, root: Path = ROOT) -> list[Path]:
             single = {r: single[r] for r in ("matching", "other") if r in single}
             paths.append(_explain(d, root, info, pair, single, last["config"]["model"]))
             paths += viz.plot_single_image(_technical(d), root, info, pair, base, single)
+    if only:
+        return paths
     return paths + write_tables(run_dir, ids, root=root, dataset=last["config"]["dataset"])
 
 

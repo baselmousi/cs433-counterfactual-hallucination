@@ -520,6 +520,20 @@ def test_all_pairs_run(arch, tmp_path, monkeypatch):
     wb.write_tables(run)
     pd.testing.assert_frame_equal(pd.read_csv(run / "summary.csv"), table)
     assert (run / "figures/results.png").exists() and (run / "results.csv").exists()
+    # a run copied without its example folders: figures of chosen examples from its tables
+    import shutil
+
+    shutil.copytree(run, tmp_path / "copy", ignore=shutil.ignore_patterns("examples"))
+    copy = tmp_path / "copy"
+    paths = wb.render_figures(copy, tmp_path, only=["p-1", "p-2__descA__tf_v1"])
+    assert sorted(d.name for d in (copy / "examples").iterdir()) == [
+        "p-1__descA__tf_v1", "p-1__descB__tf_v1", "p-2__descA__tf_v1"]
+    assert sum(p.name == "explained.png" for p in paths) == 3
+    for name in ("single_image_tokens.csv", "single_image_patching.csv"):
+        mine = pd.read_csv(copy / "examples/p-1__descA__tf_v1" / name)
+        pd.testing.assert_frame_equal(
+            mine, pd.read_csv(run / "examples/p-1__descA__tf_v1" / name), check_dtype=False)
+    pd.testing.assert_frame_equal(pd.read_csv(copy / "summary.csv"), table)  # untouched
 
 
 def test_split_run_gives_the_same_results(tmp_path, monkeypatch):

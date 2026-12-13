@@ -9,6 +9,9 @@ Run from the repo root:
 Redraw the figures of a finished run without the model (e.g. after copying it from the cluster):
     uv run --extra hf --extra whitebox python scripts/run_whitebox.py \
         --figures-only results/whitebox/<run_id>
+Draw the figures of chosen examples (example or pair ids, or "all") from the run's tables alone:
+    uv run --extra hf --extra whitebox python scripts/run_whitebox.py \
+        --figures-only results/whitebox/<run_id> --examples v4-2 web-1346__descA__tf_v1
 
 Results go to results/whitebox/<run_id>/ (see src/interpretability/README.md). An existing run
 directory is never overwritten; pass --resume to continue it.
@@ -35,6 +38,9 @@ def main():
     ap.add_argument("--figures-only", type=Path, metavar="RUN_DIR", default=None,
                     help="redraw all figures of a finished run directory from its saved files "
                          "(no model, no config needed)")
+    ap.add_argument("--examples", nargs="+", default=None, metavar="ID",
+                    help="with --figures-only: only these examples (example ids, pair ids, or "
+                         "all), from the run's tables")
     ap.add_argument("--summary", type=Path, metavar="RUN_DIR", default=None,
                     help="rebuild a run's tables, summary.csv, timing.json and aggregate figures "
                          "(no model; also for a run that is unfinished or was cut short)")
@@ -44,7 +50,7 @@ def main():
         print(f"summary.csv, timing.json and {len(paths)} figures written under {args.summary}")
         return
     if args.figures_only:
-        paths = render_figures(args.figures_only)
+        paths = render_figures(args.figures_only, only=args.examples)
         print(f"{len(paths)} figures written under {args.figures_only}")
         return
     if args.config is None:

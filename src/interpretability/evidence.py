@@ -1,6 +1,8 @@
-"""What the heatmaps say about a run: fooled vs right, agreement with people, reliability.
+"""What the heatmaps say about a run: images passing for both cultures, agreement with people,
+reliability, the contrastive experiment.
 
-    fooled_table      is the evidence for the two cultures the same when the model is fooled?
+    both_table        is the evidence for the two cultures the same when an image passes for
+                      both (the model accepts it with both descriptions)?
     human_agreement   is the evidence where the annotators marked it? With a control
     prediction        do the heatmaps predict effects they were not built from?
     run_metrics       all of the above and the answers, one row per metric
@@ -21,6 +23,8 @@ from PIL import Image
 
 from interpretability.adapters import VisualAdapter
 from interpretability.summary import _column, estimate
+
+CONTRASTIVE_FRAC = 0.1  # the size of the group of regions reported for the contrastive mode
 
 # --- the annotators' boxes ---------------------------------------------------------------------
 
@@ -113,10 +117,11 @@ def _load(run_dir: Path, name: str) -> pd.DataFrame:
 # --- the analyses ------------------------------------------------------------------------------
 
 
-def fooled_table(examples: pd.DataFrame, similarity: dict[str, float]) -> pd.DataFrame:
-    """One row per image the model accepts under its own statement: `fooled` (it also accepts the
-    other culture's statement) and `similarity`, the correlation between the image's heatmaps
-    under the two statements (summary.same_image_maps)."""
+def both_table(examples: pd.DataFrame, similarity: dict[str, float]) -> pd.DataFrame:
+    """One row per image the model accepts under its own statement: `both` (it also accepts the
+    image under the other culture's statement: the image passes for both cultures) and
+    `similarity`, the correlation between the image's heatmaps under the two statements
+    (summary.same_image_maps)."""
     e = examples
     own = pd.DataFrame({"pair_id": e["pair_id"], "side": e["direction"],
                         "own": _column(e, "si_matching_m_image"),
@@ -126,16 +131,17 @@ def fooled_table(examples: pd.DataFrame, similarity: dict[str, float]) -> pd.Dat
                           "wrong": _column(e, "si_other_m_image")})
     t = own.merge(wrong, on=["pair_id", "side"]).dropna()
     t = t[t["own"] > 0]
-    return t.assign(fooled=t["wrong"] > 0)[["pair_id", "side", "fooled", "similarity"]]
+    return t.assign(both=t["wrong"] > 0)[["pair_id", "side", "both", "similarity"]]
 
 
-def fooled_difference(t: pd.DataFrame, n_boot: int = 1000, seed: int = 0) -> dict[str, float]:
-    """Mean similarity when fooled minus when right, with a 95% bootstrap interval over pairs."""
-    g = t.groupby(["pair_id", "fooled"])["similarity"].agg(["sum", "count"]).unstack(
+def both_difference(t: pd.DataFrame, n_boot: int = 1000, seed: int = 0) -> dict[str, float]:
+    """Mean similarity of images passing for both cultures minus of those passing for their own
+    only, with a 95% bootstrap interval over pairs."""
+    g = t.groupby(["pair_id", "both"])["similarity"].agg(["sum", "count"]).unstack(
         fill_value=0)
     out = {"value": np.nan, "ci_low": np.nan, "ci_high": np.nan, "n_examples": len(t),
            "n_pairs": len(g)}
-    if t["fooled"].nunique() < 2:
+    if t["both"].nunique() < 2:
         return out
     s, n = (g[k].reindex(columns=[True, False], fill_value=0).to_numpy(float)
             for k in ("sum", "count"))
@@ -227,15 +233,27 @@ def run_metrics(run_dir: Path, pairs: dict[str, dict], root: Path) -> pd.DataFra
 
     maps = _load(run_dir, "single_image_tokens.csv")
     if len(maps):
-        t = fooled_table(e, same_image_maps(maps)).dropna()
-        for name, flag in (("similarity_fooled", True), ("similarity_right", False)):
-            g = t[t["fooled"] == flag]
+        t = both_table(e, same_image_maps(maps)).dropna()
+        for name, flag in (("similarity_both", True), ("similarity_own_only", False)):
+            g = t[t["both"] == flag]
             add(name, g["similarity"], g["pair_id"])
-        rows.append({"metric": "similarity_difference"} | fooled_difference(t))
+        rows.append({"metric": "similarity_difference"} | both_difference(t))
         h = human_agreement(maps, pairs, root)
         for name in ("own", "control", "centre"):
             add(f"human_{name}", h[name], h["pair_id"])
         add("human_beyond_control", h["own"] - h["control"], h["pair_id"])
+    p = _load(run_dir, "patching.csv")
+    if len(p):  # contrastive: the other image with some regions of the matching image
+        p = p.assign(pair_id=p["example_id"].str.split("__").str[0],
+                     recovery=100 * pd.to_numeric(p["recovery"], errors="coerce"))
+        at = p[np.isclose(pd.to_numeric(p["frac"], errors="coerce"), CONTRASTIVE_FRAC)]
+        top = at[at["kind"] == "top_group"].groupby("example_id")[["recovery", "pair_id"]].first()
+        rnd = at[at["kind"] == "random_group"].groupby("example_id")["recovery"].mean()
+        top = top.join(rnd.rename("random"), how="inner").dropna()
+        add("contrastive_top", top["recovery"], top["pair_id"], "median")
+        add("contrastive_random", top["random"], top["pair_id"], "median")
+        add("contrastive_top_beats_random", 100.0 * (top["recovery"] > top["random"]),
+            top["pair_id"])
     rows.append({"metric": "prediction",
                  "value": prediction(_load(run_dir, "single_image_patching.csv")),
                  "n_examples": len(e)})
