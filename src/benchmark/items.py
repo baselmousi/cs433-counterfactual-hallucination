@@ -96,6 +96,13 @@ def load_prompt(prompt_id: str, prompts_dir: Path = PROMPTS_DIR) -> Prompt:
     return prompt
 
 
+def fc_options(pair: dict, order: str) -> dict[str, str]:
+    """Forced-choice options for one order: "AB" shows description A as option A, "BA"
+    shows description B as option A. Used by build_items and by the reparse."""
+    first, second = order
+    return {"A": pair[f"description_{first}"], "B": pair[f"description_{second}"]}
+
+
 def _check_images(pairs: list[dict], condition: str) -> None:
     missing = [p["pair_id"] for p in pairs
                if any(p[f"image_source_{s}"] is None for s in "AB")]
@@ -144,9 +151,8 @@ def build_items(pairs: list[dict], condition: str, prompt: Prompt) -> list[Item]
         else:  # fc
             for img in "AB":
                 for order in ("AB", "BA"):
-                    first, second = order
-                    options = {"A": p[f"description_{first}"], "B": p[f"description_{second}"]}
-                    gold = "A" if first == img else "B"
+                    options = fc_options(p, order)
+                    gold = "A" if order[0] == img else "B"
                     add(pid, img, [p[f"image_{img}"]],
                         prompt.render(option_a=options["A"], option_b=options["B"]), gold,
                         {"order": order, "options": options}, suffix=f"|order={order}")
