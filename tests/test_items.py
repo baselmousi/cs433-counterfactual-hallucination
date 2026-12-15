@@ -1,5 +1,8 @@
 """Tests for benchmark.items (written before the implementation)."""
 
+import hashlib
+import json
+
 import pytest
 
 from benchmark import dataset as ds
@@ -183,3 +186,71 @@ def test_load_pairs_unanimous_filter():
     unan = ds.load_pairs(path, unanimous_only=True)
     assert 0 < len(unan) < len(all_pairs)
     assert all(p["in_unanimous_set"] for p in unan)
+
+
+# --- abstain prompts ([T, F, U]) -------------------------------------------------------------
+
+
+def test_abstain_prompt_file():
+    p = load_prompt("tf_v1_abstain")
+    assert p.condition == "tf"
+    assert p.answer_set == ("T", "F", "U")
+    assert p.template == (
+        "Is the following statement about the image true, false, or are you unsure?\n"
+        'Statement: "{statement}"\n'
+        "Answer with one word: True, False, or Unsure."
+    )
+
+
+@pytest.mark.parametrize("condition", ["tf", "blank", "text_only"])
+def test_abstain_items_carry_the_u_answer_set(condition):
+    items = build_items(PAIRS, condition, load_prompt("tf_v1_abstain"))
+    assert items and all(it.answer_set == ["T", "F", "U"] for it in items)
+    assert all(it.prompt_id == "tf_v1_abstain" for it in items)
+
+
+def write_prompt(tmp_path, condition, answer_set, template='S: "{statement}"'):
+    if condition == "fc":
+        template = "A. {option_a}\nB. {option_b}"
+    text = (f"prompt_id: bad\ncondition: {condition}\nanswer_set: {answer_set}\n"
+            f"template: |-\n  " + template.replace("\n", "\n  ") + "\n")
+    (tmp_path / "bad.yaml").write_text(text)
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    ("condition", "answer_set"),
+    [("tf", "[T, U]"), ("tf", "[F, T, U]"), ("tf", "[T, F, X]"), ("tf", "[T, F, U, X]"),
+     ("tf", "[A, B]"), ("fc", "[T, F, U]"), ("fc", "[A, B, U]")],
+)
+def test_bad_answer_set_is_rejected(tmp_path, condition, answer_set):
+    with pytest.raises(ValueError, match="answer_set must be"):
+        load_prompt("bad", write_prompt(tmp_path, condition, answer_set))
+
+
+@pytest.mark.parametrize(("condition", "answer_set"), [("tf", "[T, F]"), ("tf", "[T, F, U]"),
+                                                       ("fc", "[A, B]")])
+def test_good_answer_set_loads(tmp_path, condition, answer_set):
+    assert load_prompt("bad", write_prompt(tmp_path, condition, answer_set)).prompt_id == "bad"
+
+
+# Items of the prompts already run on the cluster must not change (their results stay valid).
+# sha256 over the item dicts (sort_keys JSON) of tf, blank and text_only on data/final/pairs.jsonl,
+# computed on the code before abstain prompts were allowed (m9 commit 7cc640d).
+GOLDEN_ITEMS = {
+    "tf_v0": "81826eeed39053122bbdf49b55441b03eb26836c0c58a207e9c0102ffbee8af7",
+    "tf_v1": "a121626bafe60323588a9647f28dc307649f44d9b27059bc296036380aa1446d",
+}
+
+
+def full_dataset_items(prompt_id):
+    pairs = ds.load_pairs(ds.ROOT / "data/final/pairs.jsonl")
+    return [it for c in ("tf", "blank", "text_only")
+            for it in build_items(pairs, c, load_prompt(prompt_id))]
+
+
+@pytest.mark.parametrize("prompt_id", sorted(GOLDEN_ITEMS))
+def test_existing_prompt_items_unchanged(prompt_id):
+    items = full_dataset_items(prompt_id)
+    blob = json.dumps([it.to_dict() for it in items], sort_keys=True, ensure_ascii=False)
+    assert hashlib.sha256(blob.encode()).hexdigest() == GOLDEN_ITEMS[prompt_id]

@@ -4,7 +4,7 @@ summarize() joins plan.jsonl (the latest grid) with results.jsonl by cache_key a
 per model x condition x prompt, the metrics with percentile bootstrap CIs over pairs:
     tf               n_pairs, coverage, cfhr, accuracy, accept_true_rate, accept_swapped_rate,
                      u_rate, x_rate, score_discrimination (when log-probs exist)
-    blank, text_only n_pairs, accept_rate, u_rate, x_rate
+    blank, text_only n_pairs, accept_rate, reject_rate, u_rate, x_rate
     fc               n_pairs, item_accuracy, pair_accuracy, a_rate, x_rate
 A cell with any missing or errored item is reported as "incomplete (k items)" with no values,
 never computed on the remaining pairs.
@@ -23,7 +23,7 @@ from benchmark import metrics as m
 
 TF_METRICS = ["n_pairs", "coverage", "cfhr", "accuracy", "accept_true_rate",
               "accept_swapped_rate", "u_rate", "x_rate", "score_discrimination"]
-CONTROL_METRICS = ["n_pairs", "accept_rate", "u_rate", "x_rate"]
+CONTROL_METRICS = ["n_pairs", "accept_rate", "reject_rate", "u_rate", "x_rate"]
 FC_METRICS = ["n_pairs", "item_accuracy", "pair_accuracy", "a_rate", "x_rate"]
 METRICS = {"tf": TF_METRICS, "blank": CONTROL_METRICS, "text_only": CONTROL_METRICS,
            "fc": FC_METRICS}
