@@ -43,6 +43,7 @@ markers = ["slow: loads a real model; run with RUN_SLOW=1"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+extend-exclude = ["results"]  # archived analysis scripts next to the runs
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]

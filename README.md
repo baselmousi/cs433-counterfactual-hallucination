@@ -89,7 +89,9 @@ distributed.
 
 An experiment config (`configs/experiments/*.yaml`) names the dataset, the model configs
 (`configs/models/*.yaml`) and the conditions with their prompts (`configs/prompts/*.yaml`).
-Everything a run produces goes to `results/<run_id>/` (not in git):
+Everything a run produces goes to `results/<run_id>/`. The finished runs used in the report are
+in git (see [Results in the repository](#results-in-the-repository)); new runs are not, until
+they are added on purpose:
 
 | file | content |
 |---|---|
@@ -123,6 +125,29 @@ full resolution (up to ~16k visual tokens per pilot image).
 **On the Mac** (MPS): put `PYTORCH_ENABLE_MPS_FALLBACK=1` in `.env` and pass `--env-file .env`.
 Qwen2.5-VL-3B takes about 1-2 s per call, so the full core grid (20 items per pair) on all
 pairs takes a few hours; try `--max-pairs` first.
+
+## Results in the repository
+
+The finished runs are versioned (about 160 MB, no file over 6 MB), so every table and figure can
+be recomputed without a GPU. All runs are greedy, on 421 pairs, on Kuma L40S GPUs (two for the
+27–32B models):
+
+| folders | what | per pair |
+|---|---|---|
+| `results/full_<model>_<tag>/` (13 models) | core grid: tf_v1–v3, blank, text_only, fc_v1, plus tf_v0 at 16 tokens (9 smaller models) | 20 or 24 calls |
+| `results/abstain_<model>_<tag>/` (13 models) | `tf_v1_abstain` (True / False / Unsure) on tf, blank and text_only | 8 calls |
+| `results/tf_v0_512_<model>_<tag>/` (9 models) | tf_v0 with up to 512 new tokens (not used in the report) | 4 calls |
+| `results/pilot_full_qwen2_5_vl_{3b,7b}_px1024/` | first core-grid runs on the 47 pilot pairs | 20 calls |
+| `results/analysis/` | `analysis.py` and `slides.py` (Basel's analysis of the first 7 full runs, Dec 9) with the tables, figures and slide tables they wrote; `tables/abstain_vs_tf_v1_*.csv` compare the abstain prompt with tf_v1 | |
+
+```bash
+uv run python scripts/make_report.py results/full_qwen3_vl_8b_vt1024   # recompute its metrics
+```
+
+Recomputing gives the stored values; runs reported before M10 gain `reject_rate` rows for the
+controls. `results/analysis/analysis.py` also reads `data/raw/` (not distributed) for the
+annotator tables. The Slurm logs are not included. One tf_v0_512 answer quotes a contact address
+printed on a product package in a photo (pair web-5313).
 
 ## Running on a Slurm cluster
 
@@ -164,7 +189,8 @@ partition, account and QOS to `sbatch` (list yours with `sinfo -s` and
    ```
 
    A job that dies or times out can simply be resubmitted: finished items are skipped.
-5. Copy `results/<run_id>/` back with `rsync` (never through git).
+5. Copy `results/<run_id>/` back with `rsync`, then add finished runs to git on a branch (see
+   [Results in the repository](#results-in-the-repository)).
 
 ### More models: one job per model
 

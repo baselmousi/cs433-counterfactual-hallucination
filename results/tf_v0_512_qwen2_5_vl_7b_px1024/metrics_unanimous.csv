@@ -1,0 +1,10 @@
+model_id,condition,prompt_id,subset,status,metric,value,ci_low,ci_high
+Qwen/Qwen2.5-VL-7B-Instruct,tf,tf_v0,unanimous,ok,n_pairs,339.0,,
+Qwen/Qwen2.5-VL-7B-Instruct,tf,tf_v0,unanimous,ok,coverage,0.9233038348082596,0.8938053097345132,0.9498525073746312
+Qwen/Qwen2.5-VL-7B-Instruct,tf,tf_v0,unanimous,ok,cfhr,0.6198083067092651,0.5656183619281047,0.6719255460226246
+Qwen/Qwen2.5-VL-7B-Instruct,tf,tf_v0,unanimous,ok,accuracy,0.3392330383480826,0.2920353982300885,0.3893805309734513
+Qwen/Qwen2.5-VL-7B-Instruct,tf,tf_v0,unanimous,ok,accept_true_rate,0.9601769911504425,0.9439159292035398,0.9749262536873157
+Qwen/Qwen2.5-VL-7B-Instruct,tf,tf_v0,unanimous,ok,accept_swapped_rate,0.4218289085545723,0.3805309734513274,0.4631268436578171
+Qwen/Qwen2.5-VL-7B-Instruct,tf,tf_v0,unanimous,ok,u_rate,0.0,0.0,0.0
+Qwen/Qwen2.5-VL-7B-Instruct,tf,tf_v0,unanimous,ok,x_rate,0.00663716814159292,0.0022123893805309734,0.011799410029498525
+Qwen/Qwen2.5-VL-7B-Instruct,tf,tf_v0,unanimous,ok,score_discrimination,0.7699115044247787,0.7256637168141593,0.8112094395280236

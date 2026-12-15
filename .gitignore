@@ -227,6 +227,12 @@ data/*
 !data/README.md
 results/*
 !results/.gitkeep
+# finished runs are versioned so tables can be recomputed without GPUs (see README)
+!results/full_*/
+!results/abstain_*/
+!results/tf_v0_512_*/
+!results/pilot_full_*/
+!results/analysis/
 
 # models and secrets
 *.pt

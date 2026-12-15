@@ -1,0 +1,25 @@
+model,reference,compared_with,condition,n_items,same_cache_key,same_parsed,score_spearman,mean_abs_score_diff,accept_rate_full,accept_rate_px
+qwen2_5_vl_3b,full-res pilot_full_qwen2_5_vl_3b,px1024 pilot run (Kuma),blank,94,1.0,0.9893617021276596,0.9764929016758255,0.08909254215974757,0.13829787234042554,0.14893617021276595
+qwen2_5_vl_3b,full-res pilot_full_qwen2_5_vl_3b,px1024 pilot run (Kuma),fc,188,1.0,0.9840425531914894,,,,
+qwen2_5_vl_3b,full-res pilot_full_qwen2_5_vl_3b,px1024 pilot run (Kuma),text_only,94,1.0,0.9574468085106383,0.9850796973854499,0.06116767005717501,0.3404255319148936,0.3617021276595745
+qwen2_5_vl_3b,full-res pilot_full_qwen2_5_vl_3b,px1024 pilot run (Kuma),tf,564,1.0,0.9609929078014184,0.9751222717333311,0.2828002749219395,0.648936170212766,0.6524822695035462
+qwen2_5_vl_3b,full-res pilot_full_qwen2_5_vl_3b,"px1024 full run, pilot pairs (Kuma)",blank,94,1.0,0.9893617021276596,0.9764929016758255,0.08909254215974757,0.13829787234042554,0.14893617021276595
+qwen2_5_vl_3b,full-res pilot_full_qwen2_5_vl_3b,"px1024 full run, pilot pairs (Kuma)",fc,188,1.0,0.9840425531914894,,,,
+qwen2_5_vl_3b,full-res pilot_full_qwen2_5_vl_3b,"px1024 full run, pilot pairs (Kuma)",text_only,94,1.0,0.9574468085106383,0.9850796973854499,0.06116767005717501,0.3404255319148936,0.3617021276595745
+qwen2_5_vl_3b,full-res pilot_full_qwen2_5_vl_3b,"px1024 full run, pilot pairs (Kuma)",tf,564,1.0,0.9609929078014184,0.9751222717333311,0.2828002749219395,0.648936170212766,0.6524822695035462
+qwen2_5_vl_3b,px1024 pilot run,NOISE FLOOR: px1024 pilot run vs px1024 full run (same settings),blank,94,1.0,1.0,1.0,0.0,0.14893617021276595,0.14893617021276595
+qwen2_5_vl_3b,px1024 pilot run,NOISE FLOOR: px1024 pilot run vs px1024 full run (same settings),fc,188,1.0,1.0,,,,
+qwen2_5_vl_3b,px1024 pilot run,NOISE FLOOR: px1024 pilot run vs px1024 full run (same settings),text_only,94,1.0,1.0,1.0,0.0,0.3617021276595745,0.3617021276595745
+qwen2_5_vl_3b,px1024 pilot run,NOISE FLOOR: px1024 pilot run vs px1024 full run (same settings),tf,564,1.0,1.0,0.9999999999999998,0.0,0.6524822695035462,0.6524822695035462
+qwen2_5_vl_7b,full-res pilot_full_qwen2_5_vl_7b,px1024 pilot run (Kuma),blank,94,1.0,0.9893617021276596,0.915113048949896,0.5132962409332593,0.0851063829787234,0.09574468085106383
+qwen2_5_vl_7b,full-res pilot_full_qwen2_5_vl_7b,px1024 pilot run (Kuma),fc,188,1.0,0.9893617021276596,,,,
+qwen2_5_vl_7b,full-res pilot_full_qwen2_5_vl_7b,px1024 pilot run (Kuma),text_only,94,1.0,1.0,0.9967597325489755,0.05851002254008137,0.18085106382978725,0.18085106382978725
+qwen2_5_vl_7b,full-res pilot_full_qwen2_5_vl_7b,px1024 pilot run (Kuma),tf,564,1.0,0.975177304964539,0.9926365994043697,0.399600933551773,0.6578014184397163,0.6613475177304965
+qwen2_5_vl_7b,full-res pilot_full_qwen2_5_vl_7b,"px1024 full run, pilot pairs (Kuma)",blank,94,1.0,0.9893617021276596,0.915113048949896,0.5132962409332593,0.0851063829787234,0.09574468085106383
+qwen2_5_vl_7b,full-res pilot_full_qwen2_5_vl_7b,"px1024 full run, pilot pairs (Kuma)",fc,188,1.0,0.9893617021276596,,,,
+qwen2_5_vl_7b,full-res pilot_full_qwen2_5_vl_7b,"px1024 full run, pilot pairs (Kuma)",text_only,94,1.0,1.0,0.9967597325489755,0.05851002254008137,0.18085106382978725,0.18085106382978725
+qwen2_5_vl_7b,full-res pilot_full_qwen2_5_vl_7b,"px1024 full run, pilot pairs (Kuma)",tf,564,1.0,0.975177304964539,0.9926365994043697,0.399600933551773,0.6578014184397163,0.6613475177304965
+qwen2_5_vl_7b,px1024 pilot run,NOISE FLOOR: px1024 pilot run vs px1024 full run (same settings),blank,94,1.0,1.0,1.0,0.0,0.09574468085106383,0.09574468085106383
+qwen2_5_vl_7b,px1024 pilot run,NOISE FLOOR: px1024 pilot run vs px1024 full run (same settings),fc,188,1.0,1.0,,,,
+qwen2_5_vl_7b,px1024 pilot run,NOISE FLOOR: px1024 pilot run vs px1024 full run (same settings),text_only,94,1.0,1.0,1.0,0.0,0.18085106382978725,0.18085106382978725
+qwen2_5_vl_7b,px1024 pilot run,NOISE FLOOR: px1024 pilot run vs px1024 full run (same settings),tf,564,1.0,1.0,1.0,0.0,0.6613475177304965,0.6613475177304965

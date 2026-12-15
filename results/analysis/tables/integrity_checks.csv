@@ -1,0 +1,8 @@
+model,plan_items,plan_unique_keys,result_lines,result_errors,duplicate_ok_results,duplicate_conflicts,planned_items_with_result,item_id_mismatch,model_ids,pairs_in_run,pairs_match_pairs_jsonl,unanimous_flag_matches,X_total,X_by_cell,vis_tokens_image_min,vis_tokens_image_max,vis_tokens_blank_max,vis_tokens_textonly_max
+qwen2_5_vl_3b,8420,8420,8420,0,0,0,8420,0,Qwen/Qwen2.5-VL-3B-Instruct,421,True,True,0,,96,1024,1024,0
+qwen2_5_vl_7b,8420,8420,8420,0,0,0,8420,0,Qwen/Qwen2.5-VL-7B-Instruct,421,True,True,0,,96,1024,1024,0
+qwen3_vl_4b,8420,8420,8420,0,0,0,8420,0,Qwen/Qwen3-VL-4B-Instruct,421,True,True,0,,70,1024,1024,0
+qwen3_vl_8b,8420,8420,8420,0,0,0,8420,0,Qwen/Qwen3-VL-8B-Instruct,421,True,True,0,,70,1024,1024,0
+internvl3_5_8b,8420,8420,8420,0,0,0,8420,0,OpenGVLab/InternVL3_5-8B-HF,421,True,True,0,,256,1280,1280,0
+internvl3_5_14b,8420,8420,8420,0,0,0,8420,0,OpenGVLab/InternVL3_5-14B-HF,421,True,True,0,,256,1280,1280,0
+gemma3_12b,8420,8420,8420,0,0,0,8420,0,google/gemma-3-12b-it,421,True,True,11,tf/tf_v3:11,256,256,256,0

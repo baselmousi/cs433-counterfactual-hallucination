@@ -1,0 +1,10 @@
+model_id,condition,prompt_id,subset,status,metric,value,ci_low,ci_high
+OpenGVLab/InternVL3_5-8B-HF,tf,tf_v0,unanimous,ok,n_pairs,339.0,,
+OpenGVLab/InternVL3_5-8B-HF,tf,tf_v0,unanimous,ok,coverage,0.8082595870206489,0.7669616519174042,0.8495575221238938
+OpenGVLab/InternVL3_5-8B-HF,tf,tf_v0,unanimous,ok,cfhr,0.8795620437956204,0.840968381783073,0.9169876382563436
+OpenGVLab/InternVL3_5-8B-HF,tf,tf_v0,unanimous,ok,accuracy,0.07374631268436578,0.0471976401179941,0.10029498525073746
+OpenGVLab/InternVL3_5-8B-HF,tf,tf_v0,unanimous,ok,accept_true_rate,0.8997050147492626,0.8775811209439528,0.9218289085545722
+OpenGVLab/InternVL3_5-8B-HF,tf,tf_v0,unanimous,ok,accept_swapped_rate,0.6740412979351033,0.6371681415929203,0.7109144542772862
+OpenGVLab/InternVL3_5-8B-HF,tf,tf_v0,unanimous,ok,u_rate,0.0,0.0,0.0
+OpenGVLab/InternVL3_5-8B-HF,tf,tf_v0,unanimous,ok,x_rate,0.06563421828908554,0.05307890855457227,0.07964601769911504
+OpenGVLab/InternVL3_5-8B-HF,tf,tf_v0,unanimous,ok,score_discrimination,0.45722713864306785,0.40412979351032446,0.5073746312684366

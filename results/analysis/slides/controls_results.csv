@@ -1,0 +1,8 @@
+model,blank_accept_rate,blank_accept_ci_low,blank_accept_ci_high,text_only_accept_rate,text_only_accept_ci_low,text_only_accept_ci_high
+Qwen2.5-VL 3B,0.20,0.17,0.23,0.40,0.37,0.44
+Qwen2.5-VL 7B,0.12,0.10,0.15,0.23,0.20,0.26
+Qwen3-VL 4B,0.00,0.00,0.00,0.31,0.27,0.34
+Qwen3-VL 8B,0.00,0.00,0.00,0.64,0.60,0.67
+InternVL3.5 8B †,0.13,0.10,0.15,0.09,0.07,0.11
+InternVL3.5 14B †,0.00,0.00,0.01,0.05,0.03,0.06
+Gemma 3 12B,0.01,0.00,0.01,0.90,0.88,0.92

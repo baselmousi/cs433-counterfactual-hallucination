@@ -1,0 +1,10 @@
+model_id,condition,prompt_id,subset,status,metric,value,ci_low,ci_high
+google/gemma-3-4b-it,tf,tf_v0,all,ok,n_pairs,421.0,,
+google/gemma-3-4b-it,tf,tf_v0,all,ok,coverage,0.9382422802850356,0.9121140142517815,0.9596199524940617
+google/gemma-3-4b-it,tf,tf_v0,all,ok,cfhr,0.7721518987341772,0.7302678502583083,0.810126582278481
+google/gemma-3-4b-it,tf,tf_v0,all,ok,accuracy,0.21377672209026127,0.17814726840855108,0.25415676959619954
+google/gemma-3-4b-it,tf,tf_v0,all,ok,accept_true_rate,0.9679334916864608,0.9536817102137767,0.9786223277909739
+google/gemma-3-4b-it,tf,tf_v0,all,ok,accept_swapped_rate,0.5783847980997625,0.5379750593824228,0.6128562945368171
+google/gemma-3-4b-it,tf,tf_v0,all,ok,u_rate,0.0,0.0,0.0
+google/gemma-3-4b-it,tf,tf_v0,all,ok,x_rate,0.0,0.0,0.0
+google/gemma-3-4b-it,tf,tf_v0,all,ok,score_discrimination,0.6365795724465558,0.5938242280285035,0.684085510688836

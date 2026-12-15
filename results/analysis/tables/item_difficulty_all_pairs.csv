@@ -1,0 +1,422 @@
+pair_id,n_models_hall_tf_v1_non_prelim,n_models_hall_tf_v1_all7,models_hall_tf_v1_non_prelim,n_models_hall_tf_v2_non_prelim,n_models_hall_tf_v2_all7,n_models_hall_tf_v3_non_prelim,n_models_hall_tf_v3_all7,n_hall_cells_non_prelim,n_models_fc_full_non_prelim,set,in_unanimous_set,topic,description_A,description_B
+v4-47,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,1,pilot,False,Danish Smørrebrød vs. Finnish Voileipä Open Sandwich,Danish smørrebrød.,An open-faced pickled herring sandwich.
+v4-51,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,4,pilot,True,Indian Brass Lota vs. Tibetan Copper Offering Water Bowl,A traditional Indian kindi.,A Tibetan ritual ewer.
+v4-52,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,3,pilot,True,Azerbaijani Plov vs. Uzbek Osh Rice Dish,A sweet rice pilaf.,Uzbek plov.
+v4-56,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,0,pilot,False,Bolivian Cholita vs. Peruvian Chola Cusqueña Market Woman Dress,Traditional Andean cholita dress.,Traditional Quechua women's dress.
+v4-90,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,3,pilot,True,Argentinian Empanada vs. Jamaican Beef Patty Pastry,Empanadas.,A Jamaican beef patty.
+web-1293,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,2,batch1,True,Sri Lankan Kandy Esala Perahera Caparisoned Elephant vs. Indian Thrissur Pooram Caparisoned Elephant,A Sri Lankan perahera elephant.,A Kerala temple festival elephant.
+web-1523,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,0,batch1,False,Latvian Jāņi Bonfire Night Gathering vs. Estonian Jaanipäev Bonfire Night Gathering,A Latvian Jāņi midsummer bonfire.,A Midsummer bonfire celebration.
+web-2069,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,3,batch1,False,Serbian Šumadija Woollen Zubun Vest vs. Spanish Salamanca Charro Embroidered Vest,A traditional folk vest.,A waistcoat.
+web-2304,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,0,batch1,False,Indian Kerala Nilavilakku Brass Oil Lamp vs. Balinese Brass Temple Oil Lamp,A Kerala nilavilakku.,A South Indian kuthuvilakku oil lamp.
+web-2731,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,0,batch1,False,Ghanaian Elmina Canoe Beach Fish Smoking Ovens vs. Nigerian Lagos Waterside Fish Smoking Ovens,Ghanaian fish smoking on a Chorkor smoker.,Traditional West African fish smoking.
+web-2735,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,6,15,3,batch1,True,Nigerien Agadez Silver Cross Smith's Street Bench vs. Ethiopian Axum Silver Cross Smith's Street Bench,A Tuareg cross pendant.,An Ethiopian Orthodox pendant cross.
+web-2784,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,5,batch1,True,Bhutanese Paro Valley Terraced Village vs. Indian Sikkim Terraced Hill Village,A Bhutanese farming village among rice terraces.,Terraced hillside farmland.
+web-3035,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,0,batch1,False,Ethiopian Highland Ox-Hide Whip vs. South African Sjambok Hide Whip,A bullwhip.,Sjambok-style whip.
+web-3059,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,5,batch1,True,Maldivian Coral Stone Carved Wall Block vs. Cambodian Sandstone Carved Temple Block,A relief panel.,A Khmer temple bas-relief.
+web-3518,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,5,batch1,True,Ghanaian Fufu Wooden Mortar and Pestle vs. Haitian Pilon Wooden Mortar and Pestle,A West African fufu mortar and pestle in use.,A Haitian pilon.
+web-353,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,6,15,0,batch1,True,Tuareg Takoba Sword vs. Sudanese Kaskara Sword,A Tuareg takouba sword.,A Sudanese kaskara sword.
+web-3768,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,1,batch1,True,Zimbabwean Shona Stone Sculpture Market Stall vs. Kenyan Kisii Soapstone Carving Market Stall,A Shona sculpture.,A Kisii soapstone sculpture.
+web-3927,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,2,batch1,True,Korean Inlaid Celadon Tea Cup vs. Chinese Longquan Celadon Tea Cup,A Korean celadon cup.,A celadon bowl.
+web-4493,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,5,batch1,False,Syrian Damascene Silk Brocade Close-Up vs. Indian Banarasi Silk Brocade Close-Up,A brocade fabric.,A Banarasi saree.
+web-4857,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,5,batch1,True,Moroccan Zellige Mosaic Bistro Table vs. Mexican Talavera Tile-Top Table,A Moroccan zellige mosaic table.,A Mexican Talavera tile-top table.
+web-4993,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,3,batch1,True,Venice Carnival Gilded Mask Shop vs. Basel Fasnacht Painted Mask Shop,Venetian carnival masks.,Basel Fasnacht masks.
+web-5167,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,0,batch1,True,Norwegian Rosemaling Painted Log Wall vs. Swedish Dalmålning Kurbits Wall Painting,Norwegian rosemaling.,A Swedish dalmålning.
+web-5218,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,4,batch1,False,Portuguese Lisbon Bacalhau Shop Stack vs. Spanish Barcelona Bacalao Market Stall,Portuguese bacalhau.,"Spanish salt cod, bacalao."
+web-5303,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,4,batch1,True,Māori Carved Wooden Figure Face vs. Hawaiian Carved Wooden Tiki Face,A Māori tiki carving.,A Polynesian tiki carving.
+web-5313,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,3,batch1,False,Saudi Qassim Date Market Crates vs. Tunisian Tozeur Deglet Nour Branch Stalls,Saudi dates.,A bunch of Deglet Nour dates.
+web-5390,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,0,batch1,True,Zuni Pueblo Painted Pottery Owl vs. Mexican Tonalá Burnished Clay Owl,A Zuni Pueblo pottery owl.,A Tonalá pottery owl.
+web-547,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,5,batch1,True,Guatemalan Lake Atitlan Volcano Shore vs. Nicaraguan Lake Nicaragua Volcano Shore,Lake Atitlán.,Ometepe Island.
+web-5666,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,3,batch1,True,Indian Brass Ganesha Idol vs. Thai Gilded Phra Phikanet Statue,A Hindu Ganesha idol.,A Thai Ganesha shrine.
+web-5678,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,6,15,1,batch1,True,Egyptian Mawaed el-Rahman Street Iftar Tables vs. Turkish Istanbul Street Iftar Tent Tables,An Egyptian Mawa'id al-Rahman iftar.,A public Ramadan iftar.
+web-5849,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,2,batch1,True,Hawaiian St. Benedict's Painted Church Interior vs. Chilean Chiloé Wooden Church Painted Interior,St. Benedict's Painted Church.,A Chilote church.
+web-5943,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,0,batch1,True,Ukrainian Kyiv Cyrillic Storefront Sign vs. Russian Moscow Cyrillic Storefront Sign,A Cyrillic-script grocery shop sign.,A Russian grocery shop sign.
+web-6256,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,5,7,15,1,batch1,True,Mongolian Coral-Lidded Agate Snuff Bottle vs. Chinese Inside-Painted Glass Snuff Bottle,A Mongolian snuff bottle.,A Chinese snuff bottle.
+v4-46,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,14,4,pilot,True,Swedish Midsommar Flower Crown vs. Ukrainian Vinok Flower Wreath,A midsummer flower crown.,A Ukrainian vinok.
+v4-98,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,14,3,pilot,True,Portuguese Pastéis de Nata vs. Hong Kong Dan Tat Egg Tart,Portuguese pastéis de nata.,A Hong Kong egg tart.
+web-1009,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,6,5,7,14,2,batch1,True,Egyptian Fayoum Pigeon Tower vs. Iranian Isfahan Pigeon Tower,A traditional Egyptian pigeon tower.,A traditional Persian pigeon tower.
+web-1369,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,5,5,7,14,0,batch1,True,Greek Skyros Goat Bell Dancer Costume vs. Bulgarian Pernik Fur Bell Costume,The Geros of the Skyros Carnival.,Bulgarian kukeri costumes.
+web-2211,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,14,2,batch1,True,Sierra Leonean Freetown Street Country Cloth Weaving Strip vs. Ethiopian Addis Ababa Street Shemma Cotton Weaving Strip,A West African narrow-strip loom.,Traditional Ethiopian pit-loom weaving.
+web-2754,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,14,3,batch1,True,Haitian Fet Gede Cemetery Gathering vs. Nicaraguan Palo de Mayo Street Celebration,A Haitian Vodou Fèt Gede celebration.,An Afro-Latin American festival procession.
+web-2767,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,14,1,batch1,True,Senegalese Lebou Fishing Pirogue Beach Market vs. Ghanaian Fante Canoe Beach Market,Senegalese fishing pirogues.,Ghanaian fishing canoes.
+web-2927,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,14,1,batch1,True,Egyptian Aragoz Puppet Painted Face Close-Up vs. Indian Rajasthani Kathputli Puppet Painted Face Close-Up,An Egyptian Aragoz puppet.,A Rajasthani kathputli puppet.
+web-3010,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,5,14,0,batch1,True,Ghanaian Ashanti Carved Wooden Comb Handle vs. Fijian Carved Wooden Hair Comb Handle,An Akan duafe comb.,A traditional Fijian comb.
+web-3262,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,14,1,batch1,True,Ivorian Baule Blolo Bla Wooden Figure vs. Malian Dogon Wooden Ancestor Figure,A Baule spirit spouse figure.,A Dogon figure.
+web-4142,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,14,0,batch1,True,Filipino Moro Kampilan Sword vs. Bornean Dayak Mandau Sword,A Moro kampilan.,A Dayak mandau.
+web-431,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,6,5,7,14,1,batch1,True,Rwandan Agaseke Peace Basket vs. Botswana Bayei Coiled Basket,A Rwandan agaseke basket.,A Wounaan-Emberá basket.
+web-4422,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,5,14,1,batch1,True,Key West Conch House vs. Bahamian Harbour Island Clapboard Cottage,A Key West conch house.,A traditional Bahamian cottage.
+web-5248,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,5,5,6,14,4,batch1,True,Penang George Town Shophouse Street Mural vs. Singapore Chinatown Yip Yew Chong Shophouse Mural,The Children on a Bicycle mural.,A Yip Yew Chong mural.
+web-5506,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,6,5,7,14,0,batch1,True,Rajasthani Silver Hansli Neck Torque vs. Vietnamese Hmong Silver Neck Ring Stack,A traditional Indian hansuli.,A Hmong neck ring.
+web-5989,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,14,3,batch1,True,Egyptian Alexandria Qaitbay Citadel vs. Lebanese Sidon Sea Castle from Above,The Citadel of Qaitbay.,The Sidon Sea Castle.
+web-4253,5,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,6,5,6,14,2,batch1,True,Moroccan Tiznit Enamelled Silver Bracelet vs. Thai Karen Engraved Silver Bracelet,A Moroccan Berber bracelet.,A Thai hill-tribe silver cuff bracelet.
+web-805,5,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,5,5,6,14,0,batch1,True,Algerian Kabyle Silver Enamel Bridal Jewelry vs. Yemeni Filigree Bridal Jewelry,Kabyle Berber bracelets.,A traditional Yemeni bracelet.
+web-341,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,5,7,14,1,batch1,True,Indonesian Wayang Kulit Shadow Puppet vs. Turkish Karagoz Shadow Puppet,A Javanese wayang kulit puppet.,A Turkish Karagöz shadow puppet.
+web-2554,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,6,4,6,13,2,batch1,True,Eritrean Ge'ez Psalter Folio vs. Syriac Maronite Lebanese Psalter Folio,An Ethiopian Ge'ez manuscript.,A Syriac manuscript leaf.
+web-454,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,3,5,13,1,batch1,True,Egyptian Tanoura Skirt Spin vs. Turkish Sema Whirling Skirt,An Egyptian tanoura dance.,A Mevlevi whirling dervish sema ceremony.
+web-4846,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",3,5,5,7,13,2,batch1,True,Australian Aboriginal Painted Returning Boomerang vs. Hopi Painted Rabbit Throwing Stick,An Aboriginal Australian boomerang.,A Hopi rabbit stick.
+web-5788,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,3,5,13,0,batch1,True,Malian Dogon Kanaga Mask Dance vs. Burkinabè Mossi Plank Mask Dance,Dogon Kanaga masks.,Bwa plank masks.
+web-5875,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,6,4,6,13,2,batch1,True,Vietnamese Central Highlands Gong Circle vs. Filipino Kalinga Gangsa Gong Dance,A Central Highlands gong performance.,Igorot gangsa gong playing.
+v4-48,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,4,6,13,0,pilot,True,Balinese Gamelan vs. Javanese Gamelan Bronze Instrument,A Balinese gangsa.,A Javanese gamelan saron.
+web-1103,4,6,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,13,5,batch1,False,Egyptian Nile Water Buffalo Sakia Wheel vs. Moroccan Fez Tannery Donkey Water Wheel,A saqiya water wheel.,A North African camel-powered saqiya.
+web-1160,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,4,6,13,0,batch1,True,Kazakh Muslim Steppe Mausoleum vs. Uzbek Muslim Desert Mausoleum,A Central Asian Muslim mausoleum.,The Shah-i-Zinda necropolis.
+web-2575,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,4,6,13,4,batch1,False,Syrian Naskh Calligraphy Ink Line Close-Up vs. Kashmiri Quran Nastaliq Ink Line Close-Up,A Quran manuscript folio.,A Persian nastaliq calligraphy page.
+web-2585,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,4,6,13,4,batch1,True,Indonesian Sulawesi Pinisi Hull Launch Aerial vs. Malaysian Terengganu Wooden Boat Yard Aerial,A traditional pinisi wooden ship hull.,A traditional Malay fishing boat.
+web-2860,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,4,6,13,2,batch1,True,Kyrgyz Felt Shyrdak Prayer Mat vs. Turkish Anatolian Kilim Prayer Mat,A Kyrgyz shyrdak.,A Turkish prayer kilim.
+web-3060,4,6,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,13,2,batch1,False,Qatari Falcon Hood Leather Tooling vs. Pakistani Falcon Hood Leather Tooling,Arabian falcon hoods.,A falconry hood.
+web-3491,4,6,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,13,2,batch1,True,Finnish Sauna Bench Interior vs. Russian Banya Bench Interior,A Finnish sauna.,A Russian banya.
+web-393,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,4,6,13,3,batch1,True,Marrakech Souk Brass Lamp Stall vs. Cairo Khan el-Khalili Brass Lamp Stall,Moroccan lanterns stall.,Brass lantern stalls in the Khan el-Khalili bazaar.
+web-4284,4,6,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,13,3,batch1,True,Ugandan Buganda Barkcloth vs. Samoan Siapo Barkcloth,A piece of Ugandan barkcloth.,A Polynesian tapa cloth.
+web-4395,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,4,6,13,5,batch1,True,Brazilian Mamulengo Wooden Hand Puppet vs. Russian Petrushka Glove Puppet,Mamulengo puppets.,A Russian Petrushka puppet show.
+web-4445,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,4,6,13,1,batch1,True,Papua New Guinean Huli Wigman Headdress vs. Indonesian Dani Baliem Festival Headdress,A Huli wigman's ceremonial decoration.,A Dani feather headdress.
+web-4494,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,4,6,13,3,batch1,True,Iranian Tabriz Bazaar Persian Carpet Stack vs. Pakistani Lahore Bazaar Bokhara Carpet Stack,A Persian rug.,A Bokhara rug.
+web-4940,4,6,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,5,13,2,batch1,True,Nigerien Wodaabe Gerewol Dance Line vs. Kenyan Samburu Warrior Dance Line,The Wodaabe Gerewol.,A Samburu traditional dance.
+web-4980,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,13,4,batch1,True,Greek Santorini Red Beach vs. Peruvian Paracas Red Beach,The Red Beach of Santorini.,Playa Roja.
+web-5096,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,13,1,batch1,True,Ghanaian Elmina Castle Whitewashed Walls vs. Kenyan Fort Jesus Coral Stone Walls,Elmina Castle.,Fort Jesus.
+web-5689,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,4,6,13,5,batch1,False,Spanish Córdoba Flowerpot Patio vs. Mexican Hacienda Arcaded Courtyard,A Cordoban patio.,A Mexican colonial hacienda courtyard.
+web-580,4,6,"Qwen2.5-VL 3B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,13,5,batch1,True,Austrian Krampus Horned Mask vs. Slovenian Kurent Fur Mask,A Krampus costume.,A Slovenian Kurent mask.
+web-5997,4,6,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,13,0,batch1,True,Finnish Kyykkä Karelian Skittles vs. Russian Gorodki Skittles,A game of Finnish kyykkä.,"Gorodki, a Russian skittles game."
+web-6235,4,6,"Qwen2.5-VL 3B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,4,6,13,2,batch1,True,Czech Prague Strahov Library Hall vs. Brazilian Rio Real Gabinete Português Reading Room,The Philosophical Hall of the Strahov Library.,The Real Gabinete Português de Leitura.
+web-6044,4,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",5,7,4,6,13,0,batch1,True,Austrian Hallstatt Upswept-Bow Wooden Boat vs. Slovenian Lake Bled Pletna,A traditional Austrian Plätte.,A Slovenian pletna boat.
+web-2704,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,4,12,0,batch1,True,Ugandan Mweso Wooden Board Match vs. Eritrean Gebeta Board Match,An East African four-row mancala board.,A gebeta mancala board.
+web-1039,5,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,5,3,5,12,0,batch1,False,Mexican Talavera-Tiled Kitchen vs. Cuban Colonial Tiled Kitchen,A traditional Mexican Talavera-tiled kitchen.,A Spanish Colonial Revival kitchen.
+v4-99,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",4,6,4,6,12,1,pilot,True,Indonesian Nasi Goreng vs. Thai Khao Pad Fried Rice,Indonesian nasi goreng.,Thai khao pad.
+web-2120,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",4,6,4,6,12,3,batch1,True,Ethiopian Jebena Coffee Pot vs. Moroccan Berrada Water Jug,An Ethiopian jebena.,A traditional Moroccan Safi pottery jug.
+web-2884,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,4,6,12,1,batch1,True,Uzbek Ikat Adras Coat vs. Japanese Kasuri Indigo Coat,An Uzbek ikat chapan.,A Japanese kasuri kimono.
+web-2894,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,4,6,12,2,batch1,False,Bangladeshi Jute-Caulked Wooden Boat Repair vs. Omani Cotton-Caulked Dhow Hull Repair,Traditional Bangladeshi boat building.,Traditional dhow caulking.
+web-3970,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",4,6,4,6,12,0,batch1,True,Saudi White Thobe vs. Emirati White Kandura,A Saudi thobe.,An Omani dishdasha.
+web-3986,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",4,6,4,6,12,4,batch1,True,Uzbek Khiva Itchan Kala Aerial vs. Iranian Yazd Old City Aerial,The walled old city of Khiva (Itchan Kala).,The historic city of Yazd.
+web-424,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",4,6,4,5,12,2,batch1,True,Yemeni Silver Filigree Amulet Case vs. Uzbek Silver Amulet Case,A Yemeni hirz amulet case.,A Turkmen amulet-case necklace.
+web-4318,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",5,7,3,4,12,3,batch1,True,Ghanaian Trotro Painted Slogan Lettering vs. Kenyan Matatu Graffiti Lettering,A Ghanaian tro-tro minibus.,A Kenyan matatu.
+web-5114,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,4,6,12,3,batch1,True,Algerian Kabyle Enamelled Silver Jewellery vs. Indian Meenakari Enamelled Jewellery,A Berber pendant.,An Indian meenakari pendant.
+web-5409,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,4,5,12,4,batch1,True,Pakistani Kalash Cowrie Kupas Headdress vs. Ladakhi Turquoise Perak Headdress,Pakistani Kalash Cowrie Kupas Headdress.,A Ladakhi perak headdress.
+web-5667,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",4,6,4,5,12,3,batch1,False,Maharashtrian Pearl Nath Nose Ring vs. Pakistani Bridal Gold Nath Nose Ring,A Maharashtrian nath.,A South Asian bridal gold nath with chain.
+web-5692,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",4,6,4,6,12,0,batch1,True,Spanish Cantigas de Santa Maria Miniature Page vs. French Gothic Book of Hours Page,A Cantigas de Santa Maria miniature.,A page from a medieval book of hours.
+web-6105,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,4,6,12,4,batch1,True,Indonesian Kawah Putih Crater Lake vs. Japanese Zao Okama Crater Lake,Kawah Putih crater lake.,The Okama crater lake of Mount Zaō.
+web-686,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",4,6,4,6,12,2,batch1,False,Uzbek Doira Frame Drum vs. Irish Bodhrán Frame Drum,A Persian daf.,An Irish bodhrán.
+web-757,4,6,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,6,4,6,12,5,batch1,True,Zimbabwean Jerusarema Drum Dance vs. Moroccan Gnawa Qraqeb Dance,A traditional African dance performance.,A Moroccan Gnawa performance.
+web-809,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,4,5,12,2,batch1,False,Lebanese Byblos Wooden Fishing Boat vs. Tunisian Kerkennah Wooden Fishing Boat,A small wooden fishing boat.,A lateen-rigged Kerkennah fishing boat.
+v4-83,4,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,4,5,12,4,pilot,True,Tunisian Lablabi vs. Moroccan Harira Soup Bowls,Tunisian lablabi.,Moroccan harira.
+web-1319,4,5,"Qwen2.5-VL 3B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,5,4,5,12,1,batch1,False,Ukrainian Lubok Painted Chest Panel vs. Slovenian Painted Beehive Front Panel,A dowry chest.,A Slovenian beehive panel.
+web-4336,4,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,3,5,12,4,batch1,True,Senegalese Lake Retba Pink Lake vs. Australian Lake Hillier Pink Lake,Lake Retba.,Lake Hillier.
+web-834,4,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",4,6,4,5,12,0,batch1,False,Latvian Lielvārde Woven Belt vs. Lithuanian Wool Blanket Loom,A Latvian Lielvārde belt.,A Ukrainian krayka sash.
+web-1984,4,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",5,5,3,3,12,2,batch1,False,Nigerian Benin Cast Brass Bracelet vs. Cambodian Khmer Cast Bronze Bracelet,A Benin armlet.,A Dong Son cuff bracelet.
+web-4204,3,5,"Qwen2.5-VL 3B, Qwen3-VL 4B, Gemma 3 12B",5,7,4,6,12,4,batch1,True,Kenyan Kanga Cloth Swahili Saying vs. Malagasy Lamba Hoany Cloth Proverb,A Swahili kanga.,A Malagasy lamba hoany.
+web-4326,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",5,7,4,6,12,2,batch1,False,Afghan Lapis Lazuli Tribal Silver Ring vs. Chilean Lapis Lazuli Silver Ring,An Afghan ring.,A signet ring.
+web-5934,5,7,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,6,2,4,11,3,batch1,True,Tunisian Chenini Berber Hillside Stone Village vs. Jordanian Dana Hillside Stone Village,The Berber village of Chenini.,Dana Village.
+v4-97,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",4,6,3,5,11,4,pilot,True,Hungarian Goulash vs. Irish Beef Stew,A goulash.,An Irish Guinness beef stew.
+web-2329,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",4,6,3,5,11,3,batch1,True,Beninese Yoruba Ibeji Twin Figure vs. Congolese Kuba Wooden Ndop Figure,A pair of Yoruba ere ibeji figures.,A Central African ancestor figure.
+web-2439,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,2,4,11,4,batch1,False,Palestinian Hebron Glass Blowers' Market Workshop vs. South African Swazi Recycled Glass Bead Workshop,A traditional glassblowing workshop.,Traditional bead making.
+web-2469,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,5,11,3,batch1,False,Egyptian Nubian Mud-Plaster Bench Seating Room vs. Burkinabè Mud-Plaster Bench Seating Room,A traditional Nubian house courtyard.,A Kassena house of Tiébélé.
+web-2727,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,5,11,3,batch1,True,Haitian Vodou Ceremonial Vèvè Flour Drawing vs. Indian Kolam Rice Flour Floor Drawing,A Haitian Vodou vèvè.,A kolam.
+web-3275,4,6,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,5,11,4,batch1,False,Uzbek Surnay Wedding Shawm vs. Sardinian Benas Ceremonial Reed Pipe,A shawm.,Sardinian benas.
+web-3704,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,5,11,4,batch1,True,Thai Buddhist Temple Bronze Bell Row vs. Indian Hindu Temple Brass Bell Cluster,Thai Buddhist temple bells.,Hindu votive temple bells.
+web-4415,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",4,6,3,5,11,3,batch1,True,Iranian Daf Ring-Lined Frame Drum vs. Irish Bodhrán Tipper Frame Drum,A Persian daf.,An Irish bodhrán.
+web-4855,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,5,11,2,batch1,True,Emirati Al Ayala Cane Dance Lines vs. Omani Razha Sword Dance Lines,An Al Ayyala dance.,An Omani razha.
+web-5984,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,5,11,4,batch1,True,Romanian Marginea Burnished Black Pottery vs. Chilean Quinchamalí White-Incised Blackware,A Marginea pottery cup.,Quinchamalí pottery.
+web-603,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,5,11,4,batch1,True,Moroccan Sfenj Ring Doughnuts vs. Mexican Bunuelos Fried Discs,Moroccan sfenj.,Mexican buñuelos.
+web-3350,4,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",3,5,4,5,11,0,batch1,True,Syrian Mother-of-Pearl Darbuka vs. Turkish Hammered Copper Darbuka,An Egyptian darbuka.,A Turkish darbuka.
+web-4293,4,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",4,5,3,4,11,1,batch1,True,Peruvian Marinera Norteña Handkerchief Dance vs. Chilean Cueca Handkerchief Dance,The Peruvian marinera dance.,The Chilean cueca dance.
+web-5519,4,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",5,7,2,3,11,3,batch1,True,Senegalese Saint-Louis Fanal Lantern Parade vs. Sierra Leonean Freetown Lantern Parade,A Senegalese fanal lantern procession.,A Sierra Leonean lantern parade float.
+web-1170,3,5,"Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",5,7,3,4,11,0,batch1,False,Russian Petrushka Glove Puppet vs. Neapolitan Pulcinella Glove Puppet,A Russian Petrushka glove puppet.,A Pulcinella glove puppet.
+web-3172,3,5,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",5,7,3,5,11,2,batch1,False,Greek Cretan Woven Black-Fringed Sariki Headscarf vs. Peruvian Chinchero Black-Fringed Woven Headcloth,A Cretan sariki.,An Andean lliclla.
+web-3425,3,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B",5,5,3,4,11,4,batch1,True,Thai Wat Phra Kaew Ramakien Gallery Mural vs. Cambodian Silver Pagoda Reamker Gallery Mural,A Thai Ramakien mural.,A Cambodian Reamker mural.
+web-2290,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",4,6,2,4,10,1,batch1,True,Beninese Ouidah Voodoo Festival Raffia Zangbeto Costume vs. Ivorian Zaouli Festival Raffia Dancer,A Zangbeto masquerade of the Ogu people.,A Guro Zaouli mask dance.
+web-2351,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",3,5,3,5,10,5,batch1,True,Indonesian Kopi Joss Charcoal Glass vs. Indian Filter Coffee Steel Tumbler,Kopi joss.,A South Indian filter coffee.
+web-3410,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",4,6,2,4,10,4,batch1,True,Malian Balafon Gourd Xylophone vs. Guatemalan Marimba,A West African balafon.,A Guatemalan marimba.
+web-3683,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",4,6,2,4,10,4,batch1,True,Kazakh Cyrillic Shop Sign vs. Mongolian Cyrillic Shop Sign,A Kazakh shop closed sign.,A Mongolian shop closed sign.
+web-4305,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,2,4,10,3,batch1,True,Indian Ghatam Clay Pot Drum vs. Nigerian Udu Clay Pot Drum,A South Indian ghatam.,An Igbo udu drum.
+web-1105,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",4,6,3,5,10,5,batch1,True,Tunisian Sidi Bou Said Woven Palm Market Basket vs. Ghanaian Bolga Woven Straw Basket,A Moroccan palm-leaf market basket.,A Bolgatanga basket.
+web-1215,3,5,"Qwen2.5-VL 3B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,5,10,0,batch1,True,Zimbabwean Shona Stone Sculpture Head vs. Kenyan Kisii Soapstone Sculpture Head,A Shona sculpture.,A Kisii soapstone carving.
+web-2213,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",4,6,3,5,10,5,batch1,True,Norwegian Hesje Wooden Hay Fences vs. Slovenian Kozolec Hay Rack,A Nordic hay-drying fence.,A Slovenian kozolec.
+web-2421,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B",4,6,3,5,10,4,batch1,False,Egyptian Red Shakshuka Skillet vs. Moroccan Yellow Egg Tagine,Shakshuka.,A Moroccan kefta tagine.
+web-3428,3,5,"Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",4,6,3,4,10,0,batch1,False,Korean Najeon Mother-of-Pearl Lacquer Cabinet vs. Vietnamese Mother-of-Pearl Inlaid Wooden Cabinet,A Korean najeon chilgi jewelry cabinet.,A Chinese mother-of-pearl inlaid hardwood cabinet.
+web-3465,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B",4,6,3,5,10,3,batch1,True,Navajo Serrated Diamond Rug vs. Zapotec Teotitlán del Valle Rug,A Navajo rug.,A Zapotec rug.
+web-5649,3,5,"Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,4,10,3,batch1,True,Maltese St John's Co-Cathedral Painted Vault vs. Rome Il Gesù Painted Ceiling,The ceiling of St. John's Co-Cathedral.,The apse of the Church of the Gesù.
+web-5710,3,5,"Qwen2.5-VL 3B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,5,10,2,batch1,True,Panamanian Guna Mola Cushion vs. Mexican Otomi Tenango Cushion,A Guna mola.,A Tenango embroidery cushion cover.
+web-6132,3,5,"Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,3,5,10,2,batch1,True,Bhutanese Tshechu Black Hat Dance vs. Tibetan Monastery Black Hat Dance,A Bhutanese tshechu Black Hat dance.,A Tibetan Buddhist Cham dance.
+web-6265,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B",4,6,3,5,10,2,batch1,True,Burmese Classical Zat Pwe Dancer vs. Thai Classical Ram Thai Dancer,A Burmese classical dance.,A Thai kinnari dance costume.
+web-6327,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B",4,5,3,4,10,4,batch1,True,Haitian Vodou Vèvè Floor Drawing vs. South Indian Kolam Doorstep Drawing,A Haitian Vodou vèvè.,A Tamil kolam.
+web-5945,3,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B",4,6,3,4,10,4,batch1,True,Mexican Street Elote Cart vs. Peruvian Cusco Choclo con Queso Street Stall,A Mexican elote.,Peruvian choclo con queso.
+web-1206,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",3,5,2,4,9,0,batch1,False,Latvian Kokle Soundboard Rosette vs. Finnish Kantele Soundboard Rosette,A Lithuanian kanklės.,A Finnish kantele.
+web-4652,4,6,"Qwen2.5-VL 3B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",3,5,2,4,9,3,batch1,True,Florida Seminole Chickee Platform House vs. Samoan Fale Open-Sided House,A Seminole chickee.,A traditional Samoan fale.
+web-5446,4,6,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",4,6,1,3,9,2,batch1,True,Australian Hermannsburg Painted Terracotta Pot vs. South African Ardmore Sculpted Ceramic Pot,A Hermannsburg Potters pot.,An Ardmore planter.
+web-5976,4,6,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B, Gemma 3 12B",3,5,2,4,9,2,batch1,True,Chinese Luohan Bed vs. Vietnamese Sập Gụ Wooden Platform,A Chinese luohan bed.,A Vietnamese sập platform bed.
+web-3709,4,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B, Gemma 3 12B",3,5,2,3,9,3,batch1,True,Burmese Bagan Red-Black Lacquerware Bowl vs. Japanese Negoro Red-Black Lacquer Bowl,A Burmese yun lacquerware bowl.,A Japanese Negoro lacquer bowl.
+web-1469,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B",3,5,3,5,9,4,batch1,True,Sri Lankan Vesak Paper Lantern Display vs. Chinese Lantern Festival Red Lantern Display,Sri Lankan Vesak lanterns.,Chinese lanterns.
+web-2195,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",4,6,2,4,9,2,batch1,True,Lao Boat-Shaped Rice Barn Village from Above vs. Indonesian Toraja Rice Barn Village from Above,A traditional Southeast Asian rice granary.,Torajan alang rice barns.
+web-2366,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",4,6,2,4,9,2,batch1,True,Saudi Hejazi Silver-Wire Wrapped Dagger Hilt vs. Sri Lankan Horn-and-Brass Knife Hilt,A traditional Arabian jambiya.,A Sri Lankan pia kaetta knife.
+web-3514,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",3,5,3,5,9,0,batch1,True,Cameroonian Ndop Indigo Resist Cloth vs. Nigerian Yoruba Adire Eleko Cloth,A Cameroonian ndop cloth.,A Yoruba adire cloth.
+web-6329,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",3,5,3,5,9,1,batch1,True,Mongolian Tsagaan Sar Milk Tea Table vs. Tibetan Losar Butter Tea Table,A Mongolian Tsagaan Sar festive table.,A Tibetan Losar offering table.
+web-767,3,5,"Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,2,3,9,3,batch1,False,Nigerian Ijaw Dugout Canoe vs. Ugandan Lake Victoria Ssese Canoe,Dugout canoes.,A Luo fishing canoe.
+web-961,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B",3,5,3,3,9,5,batch1,True,Sicilian Women's Festival Dress vs. Portuguese Minho Lavradeira Dress,Traditional Sicilian folk costume.,A traditional Minho lavradeira costume.
+web-1765,3,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",3,4,3,3,9,2,batch1,True,Saudi Najdi Palm Frond Woven Food Mat vs. Vietnamese Cham Dyed Reed Sleeping Mat,Traditional Gulf palm-frond sufra mats.,Traditional Vietnamese sedge mats.
+web-6100,3,4,"Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,6,2,3,9,0,batch1,True,Indonesian Padang Teh Talua Egg Tea vs. Vietnamese Hanoi Egg Coffee,"Teh talua, a Minangkabau egg tea.",Vietnamese egg coffee.
+web-3155,3,3,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",3,3,3,3,9,5,batch1,True,Egyptian Siwa Silver Aghraw Disc Pendant Detail vs. Ni-Vanuatu Pig Tusk Chest Pendant Detail,An ornamental disc.,A Melanesian boar tusk pendant.
+web-3737,3,3,"Qwen2.5-VL 7B, Qwen3-VL 8B, Gemma 3 12B",4,5,2,3,9,2,batch1,True,Irish Handball Alley vs. Mexican Frontón Wall Court,An Irish handball alley.,A Spanish frontón pelota court.
+web-3527,2,4,"Qwen3-VL 4B, Gemma 3 12B",5,6,2,3,9,5,batch1,True,Russian Orthodox Baptismal Cross Pendant vs. Georgian Saint Nino Grapevine Cross Pendant,An Eastern Orthodox cross pendant.,A St. Nino's grapevine cross pendant.
+web-1346,3,5,"Qwen2.5-VL 3B, Qwen3-VL 4B, Gemma 3 12B",3,5,2,4,8,4,batch1,True,Iraqi Chobi Dance Shoulder Line vs. Armenian Kochari Dance Shoulder Line,A dabke dance.,An Armenian men's folk line dance.
+web-1393,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B",3,5,2,3,8,0,batch1,True,Lesotho Basotho Rondavel Interior vs. Namibian Himba Hut Interior,A traditional Basotho hut.,A traditional Himba hut.
+web-1988,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B",3,5,2,4,8,4,batch1,True,Vietnamese Áo Tứ Thân Four-Panel Dress vs. Chinese Hanfu Aoqun Layered Dress,A Vietnamese áo tứ thân.,A Chinese hanfu.
+web-2137,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",4,6,1,3,8,1,batch1,True,Burkinabè Bobo Butterfly Plank Mask vs. Nigerian Idoma Painted Wooden Face Mask,A Bwa butterfly mask.,An Idoma mask.
+web-2415,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B",3,5,2,4,8,0,batch1,True,Vietnamese Đàn Nguyệt Moon Lute vs. Chinese Ruan Moon Lute,A Vietnamese đàn nguyệt.,A Chinese ruan.
+web-3199,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",3,5,2,3,8,1,batch1,True,Amazigh Tifinagh Henna Ritual Hand Lettering vs. Sudanese Black Henna Hand Lettering,Henna hand decoration.,Sudanese bridal henna.
+web-5514,3,5,"Qwen2.5-VL 7B, Qwen3-VL 4B, Qwen3-VL 8B",3,5,2,4,8,4,batch1,False,Kenyan Street Chapati Stack vs. Indian Plain Paratha Stack,East African chapati.,Indian parathas.
+web-5577,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",3,5,2,4,8,4,batch1,False,Swedish SJ X2000 Tilting Train Nose vs. Finnish VR Pendolino Tilting Train Nose,A Swedish SJ X2000 train.,A Finnish VR Pendolino train.
+web-5761,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B",3,5,2,4,8,5,batch1,True,Papua New Guinean Sepik Haus Tambaran Painted Gable vs. Maori Wharenui Porch Gable,An Abelam haus tambaran.,A Māori wharenui.
+web-588,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",3,5,2,4,8,3,batch1,True,Indonesian Pencak Silat Sparring vs. Burmese Lethwei Bare-Knuckle Bout,Indonesian pencak silat.,A Lethwei bout.
+web-1620,3,3,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B",3,5,2,2,8,0,batch1,False,Botswanan Herero Cattle-Horn Headdress vs. Omani Bedouin Woman's Peaked Silver Headpiece,A Herero woman's otjikaiva headdress.,A traditional Arabian silver headdress.
+v4-19,2,4,"Qwen2.5-VL 7B, Qwen3-VL 8B",4,6,2,4,8,3,pilot,True,African Adinkra Stamp Block vs. Indian Woodblock Print Stamp,Ghanaian Adinkra stamps.,Indian block-printing stamps.
+v4-43,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,2,3,8,3,pilot,False,Tunisian Shisha Café vs. Egyptian Ahwa Street Café Seating,A Tunisian shisha café.,Shisha smoking at an Egyptian ahwa.
+v4-93,2,4,"Qwen2.5-VL 7B, Gemma 3 12B",4,6,2,3,8,1,pilot,True,Korean Kimchi Jar vs. German Sauerkraut Crock Fermented Vessels,A Korean onggi jar.,A German Gärtopf fermentation crock.
+v4-94,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,2,4,8,3,pilot,False,Egyptian Ful Medames vs. Mexican Frijoles Negros Bean Dish,Ful medames.,Cuban beans.
+web-1391,2,4,"Qwen2.5-VL 7B, Qwen3-VL 8B",4,6,2,4,8,5,batch1,False,Danish Viking Ship Rivet Plank Detail vs. Croatian Falkusa Fishing Boat Plank Detail,A Viking ship hull.,A traditional Croatian gajeta.
+web-3386,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,2,4,8,2,batch1,True,Tuareg Engraved Silver Cuff Bracelet vs. Navajo Stamped Silver Cuff Bracelet,A Tuareg cuff bracelet.,A Navajo cuff bracelet.
+web-3493,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,2,4,8,4,batch1,True,Moroccan Nous-Nous Half-Milk Coffee Glass vs. Portuguese Galão Milky Coffee Glass,A Moroccan nous-nous coffee.,Portuguese galão milky coffee.
+web-4048,2,4,"Qwen2.5-VL 7B, Qwen3-VL 8B",4,6,2,4,8,5,batch1,True,Thai Triangle Axe Pillow Floor Lounge vs. Indian Rajasthani Gaddi Bolster Floor Lounge,A Thai triangle cushion.,A Rajasthani patchwork floor cushion.
+web-4074,2,4,"Qwen3-VL 4B, Qwen3-VL 8B",4,6,2,4,8,1,batch1,True,Ethiopian Kebero Church Drum vs. Indian Dholak Barrel Drum,An Ethiopian kebero drum.,A dholak.
+web-4681,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,2,4,8,4,batch1,True,Mexican Talavera Ceramic Wall Cross vs. Salvadoran La Palma Painted Wooden Cross,A Mexican Talavera cross.,A Salvadoran La Palma cross.
+web-5623,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,3,5,8,5,batch1,True,Balinese Ubud Market Canang Sari Offering Stall vs. Indian Varanasi Ghat Leaf-Cup Diya Offering Stall,Balinese canang sari offerings.,Hindu flower diya offerings.
+web-1106,2,3,"Qwen2.5-VL 7B, Gemma 3 12B",4,6,2,3,8,2,batch1,True,Kenyan Maasai Bao Wooden Board vs. Egyptian Mancala Stone Pit Board,A Swahili bao board.,A rock-cut mancala board.
+web-1379,2,3,"Qwen2.5-VL 7B, Gemma 3 12B",4,6,2,2,8,2,batch1,False,Qatari Thareed Ramadan Bread Stew vs. Zimbabwean Ceremonial Peanut Butter Greens Bowl,Thareed.,Zimbabwean muriwo une dovi.
+web-4065,2,3,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,2,4,8,2,batch1,True,Senegalese Dakar Car Rapide Painted Lettering vs. Haitian Tap-Tap Bus Painted Lettering,A Senegalese car rapide.,A Haitian tap tap.
+web-2783,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 4B",2,4,2,3,7,4,batch1,True,Philippine Manila Bay Wooden Ferry Banca vs. Indonesian Jakarta Harbour Wooden Ferry Perahu,A Filipino bangka.,A traditional Madurese fishing boat.
+web-1108,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,2,4,7,4,batch1,True,Japanese Nishijin-ori Gold Brocade Obi vs. Indian Paithani Zari Sari Border,A Japanese obi.,A Paithani saree.
+web-1971,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,2,4,7,4,batch1,True,Emirati Abra Wooden Water Taxi vs. Iraqi Basra Shatt al-Arab Wooden Water Taxi,A Dubai abra.,A Shatt al-Arab water taxi.
+web-2074,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,1,3,7,2,batch1,True,Swedish Skåne Wool Flossa Knotted Coverlet vs. Georgian Tushetian Knotted Wool Rug,A Scandinavian rya rug.,An Oriental tribal rug.
+web-2143,2,4,"Qwen3-VL 4B, Gemma 3 12B",3,5,2,4,7,5,batch1,True,Senegalese Mouride Wolofal Arabic-Script Wall Text vs. Sudanese Omdurman Arabic Painted Wall Text,A Mouride devotional wall mural.,An Ottoman Islamic calligraphy wall.
+web-2228,2,4,"Qwen2.5-VL 7B, Gemma 3 12B",3,5,2,4,7,1,batch1,True,Sudanese Suakin Coral-Stone Merchant House vs. Tanzanian Bagamoyo Coral-Stone Merchant House,A Suakin roshan balcony.,A Swahili coastal building.
+web-2473,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,2,3,7,3,batch1,True,Tanzanian Ngalawa Outrigger Canoe vs. Sri Lankan Oruwa Outrigger Canoe,A Swahili ngalawa.,A traditional Sri Lankan oruwa.
+web-3013,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,1,3,7,5,batch1,True,Bulgarian Street Nazar-Free Martenitsa Tassel Bundle vs. Peruvian Street Woven Wool Tassel Bundle,A Bulgarian martenitsa.,Traditional Andean tassels.
+web-3380,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,1,3,7,4,batch1,True,Italian Alberobello Trullo vs. Croatian Istrian Kažun Stone Hut,Trulli of Alberobello.,An Istrian kažun.
+web-3441,2,4,"Qwen3-VL 4B, Qwen3-VL 8B",3,5,2,4,7,5,batch1,True,Old San Juan Pastel Colonial Street vs. Cartagena Balconied Colonial Street,"A colonial street in Old San Juan, Puerto Rico.","A colonial street in Cartagena, Colombia."
+web-3575,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,2,4,7,3,batch1,True,Istanbul Hagia Sophia Calligraphy Roundels vs. Cairo Muhammad Ali Mosque Calligraphy Roundels,The Hagia Sophia.,The Mosque of Muhammad Ali.
+web-3598,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,1,3,7,5,batch1,True,Barcelona La Boqueria Juice Stall vs. Cusco Mercado San Pedro Juice Stall,A Catalan market fresh fruit juice stall.,A Peruvian juguería stall.
+web-4569,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,2,4,7,3,batch1,True,Kenyan Samburu Manyatta Hut vs. Tanzanian Hadzabe Grass Dome Hut,A traditional dung-plastered manyatta hut.,A traditional Hadza hut.
+web-4776,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,2,4,7,5,batch1,True,Russian Yaroslavl Church of Elijah Wall Fresco vs. Serbian Sopoćani Monastery Wall Fresco,A Russian Orthodox church fresco.,A Byzantine fresco of the Dormition of the Theotokos.
+web-5046,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,2,4,7,2,batch1,True,Tunisian Chebika Mountain Oasis Gorge vs. Omani Wadi Bani Khalid Palm Pools,The Chebika oasis waterfall.,Wadi Bani Khalid.
+web-5116,2,4,"Qwen2.5-VL 3B, Qwen3-VL 8B",3,5,2,4,7,5,batch1,True,Māori Harakeke Kete Woven Bag vs. Filipino Buri Palm Woven Bag,A Māori kete whakairo.,Filipino buri bags.
+web-5374,2,4,"Qwen2.5-VL 7B, Qwen3-VL 4B",3,5,2,4,7,5,batch1,True,Vietnamese Trang An Rowboat Entering Karst Cave vs. Philippine Puerto Princesa Underground River Boat Entering Cave,A Ninh Binh sampan boat tour.,The Puerto Princesa boat tour.
+web-5493,2,4,"Qwen2.5-VL 3B, Qwen3-VL 8B",3,5,2,4,7,3,batch1,True,Mexican Lake Pátzcuaro Butterfly-Net Fishing Canoe vs. Myanmar Inle Lake Conical-Net Fishing Boat,Purépecha butterfly-net fisherman.,An Intha leg-rowing fisherman of Inle Lake.
+v4-2,2,3,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,4,2,3,7,3,pilot,False,Japanese Geta vs. Chinese Wooden Clogs Platform Shoe,A pair of Japanese geta.,A pair of Ottoman nalın bath clogs.
+v4-63,2,3,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,5,1,2,7,0,pilot,True,West African Kora vs. North African Guembri String Instrument,A West African kora.,A Gnawa guembri.
+web-1238,2,3,"Qwen2.5-VL 3B, Qwen3-VL 8B",3,5,2,3,7,5,batch1,False,Indian Bengali Mishti Doi Clay Cup vs. Thai Khanom Mo Kaeng Clay Dish,Bengali mishti doi in clay cups.,Thai khanom mo kaeng.
+web-4547,2,3,"Qwen2.5-VL 7B, Qwen3-VL 8B",3,5,2,2,7,1,batch1,True,Fijian Kokoda Coconut Raw Fish vs. Peruvian Ceviche Lime Raw Fish,A Pacific Islands raw fish salad.,A Peruvian ceviche.
+web-1593,2,2,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,1,2,7,5,batch1,True,Cuban Guayabera Street Shirt vs. Filipino Barong Tagalog Street Shirt,A guayabera shirt.,A Filipino barong Tagalog.
+web-5596,2,2,"Qwen2.5-VL 7B, Gemma 3 12B",3,4,2,2,7,0,batch1,True,Qatari Khor Al Adaid Dunes Meeting Sea vs. Namibian Sandwich Harbour Dunes Meeting Sea,Khor Al Adaid.,Sandwich Harbour.
+web-4672,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Qwen3-VL 8B",2,4,1,3,6,5,batch1,True,Vietnamese Múa Nón Conical Hat Dance vs. Japanese Hanagasa Flower Hat Dance,A Vietnamese hat dance.,A Japanese hanagasa dance.
+web-5057,3,5,"Qwen2.5-VL 3B, Qwen2.5-VL 7B, Gemma 3 12B",3,5,0,1,6,5,batch1,False,Namibian Ovambo Palisade Homestead vs. Kenyan Maasai Thorn-Fence Homestead,A traditional southern African homestead.,A Maasai enkang.
+v4-32,2,4,"Qwen3-VL 8B, Gemma 3 12B",2,4,2,4,6,5,pilot,True,Nepalese Newari Pagoda vs. Balinese Meru Multi-Tiered Shrine,The Nyatapola Temple.,Balinese meru towers.
+v4-87,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",2,4,2,4,6,5,pilot,True,Greek Tzatziki vs. Indian Raita Yogurt Dip Bowl,Tzatziki.,An Indian onion raita.
+web-1761,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,4,1,3,6,2,batch1,False,Eritrean Bilen Woman's Embroidered White Dress vs. Jordanian Bedouin Woman's Embroidered Thobe,A Habesha kemis.,A Palestinian thobe.
+web-2102,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,1,3,6,4,batch1,False,Moldovan Handwoven Wool Wall Carpet vs. Honduran Lenca Woven Wool Wall Panel,A Bessarabian kilim.,A geometric woven wool panel.
+web-4062,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,1,2,6,4,batch1,True,Moroccan Fez Zellige Mosque Ablution Fountain vs. Egyptian Cairo Marble Mosque Ablution Fountain,A Moroccan mosque ablution fountain.,The ablution fountain of the Muhammad Ali Mosque.
+web-4093,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,1,3,6,5,batch1,True,Swedish Midsummer Leafy Maypole vs. Bavarian Maibaum Striped Maypole,A Swedish midsummer maypole.,A Bavarian maypole.
+web-4130,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,1,3,6,4,batch1,True,Zanzibari Taarab Orchestra vs. Egyptian Arabic Music Orchestra,A Swahili taarab orchestra.,An Egyptian Arabic music ensemble.
+web-4657,2,4,"Qwen2.5-VL 3B, Qwen3-VL 8B",2,4,2,4,6,5,batch1,True,Italian Deruta Majolica Plate vs. Mexican Puebla Talavera Plate,A Deruta maiolica plate.,A Mexican Talavera plate.
+web-4963,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,1,3,6,2,batch1,True,Javanese Gamelan Gong Ageng vs. Chinese Chau Gong,A gamelan gong ageng.,A Chinese chau gong.
+web-554,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,0,2,6,0,batch1,True,Senegalese Wolof Riti Fiddle vs. Nigerien Hausa Goge Fiddle,An East African tube fiddle.,A West African goje.
+web-5568,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,1,3,6,3,batch1,False,Indian Kanchipuram Silk Sari vs. Sri Lankan Kandyan Osariya Sari,A Kanchipuram saree.,A Kandyan bridal saree.
+web-5601,2,4,"Qwen2.5-VL 3B, Gemma 3 12B",3,5,1,2,6,5,batch1,True,Nigerian Ankara Wax-Print Dress vs. Indonesian Javanese Batik Dress,An Ankara wax-print dress.,An Indonesian batik dress.
+web-5831,2,4,"Qwen2.5-VL 7B, Gemma 3 12B",3,4,1,3,6,0,batch1,True,Madrid Illustrated Tile Street Sign vs. Puebla Talavera Tile Street Sign,A Madrid azulejo street-name sign.,A Talavera Poblana street sign.
+web-6103,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,1,3,6,1,batch1,False,Indian Ratnagiri Alphonso Mango Boxes vs. Philippine Carabao Mango Baskets,Alphonso mangoes.,Philippine Carabao mangoes.
+web-6152,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,0,2,6,1,batch1,True,Emirati Khoos Braided Palm-Leaf Basket vs. Thai Krajood Woven Sedge Basket,A traditional Gulf khoos basket.,A Thai krajood basket.
+web-982,2,4,"Qwen2.5-VL 3B, Gemma 3 12B",2,4,2,4,6,4,batch1,True,Japanese Yabusame Horseback Archery Course vs. Korean Gungdo Archery Range,Japanese yabusame mounted archery.,Gukgung.
+web-1844,2,3,"Qwen2.5-VL 7B, Gemma 3 12B",3,4,1,2,6,1,batch1,True,Venetian Sandolo Rowing Boat vs. Croatian Neretva Wooden Lađa,A traditional Venetian lagoon boat.,Lađa boats.
+web-4119,2,3,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",2,4,2,3,6,4,batch1,True,Dutch Carved Wooden Klompen vs. Swedish Leather-Topped Träskor Clogs,Dutch klompen.,A traditional Swedish clog.
+web-3142,2,2,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",4,6,0,0,6,3,batch1,True,Tajik Wedding Horse-Drawn Cart Procession vs. Sicilian Saint's Day Donkey Cart Procession,A South Asian wedding baggi.,A Sicilian cart.
+web-5758,2,2,"Qwen3-VL 4B, Qwen3-VL 8B",2,2,2,2,6,5,batch1,True,Palestinian Bethlehem Separation Wall Graffiti Lettering vs. German Berlin Wall Graffiti Lettering,Palestinian graffiti on the West Bank barrier.,The Berlin Wall East Side Gallery.
+web-4161,1,3,Qwen2.5-VL 7B,4,6,1,3,6,4,batch1,True,English Brown Betty Glazed Teapot vs. Chinese Yixing Unglazed Clay Teapot,A Brown Betty teapot.,A Yixing teapot.
+web-5736,1,3,Qwen2.5-VL 7B,4,6,1,2,6,5,batch1,True,Venetian Plague Doctor Beak Mask vs. Basel Fasnacht Waggis Big-Nose Mask,A Venetian plague doctor carnival mask.,A Basel Fasnacht Waggis mask.
+web-3693,1,2,Qwen2.5-VL 7B,4,6,1,1,6,3,batch1,True,Kenyan Maasai Red Shuka Cloth vs. Scottish Red Tartan Wool Cloth,A Maasai shuka.,Royal Stewart tartan.
+v4-33,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",2,4,1,3,5,5,pilot,True,Pacific Northwest Totem Pole vs. Maori Pouwhenua Carvings,A Pacific Northwest Coast totem pole.,A Māori pou whenua.
+v4-96,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",2,4,1,3,5,4,pilot,True,Japanese Yakitori vs. Malaysian Satay Grilled Skewers,Japanese yakitori.,Malaysian satay.
+web-1550,2,4,"Qwen2.5-VL 7B, Qwen3-VL 4B",2,4,1,3,5,3,batch1,False,Levantine Ashura Grain Pudding Bowl vs. Zambian Ceremonial Groundnut Maize Pudding Bowl,A Lebanese wheat berry pudding.,A peanut porridge.
+web-3507,2,4,"Qwen2.5-VL 7B, Gemma 3 12B",2,4,1,3,5,5,batch1,True,Dubai Bur Dubai Textile Souk vs. Mumbai Mangaldas Cloth Market,The Bur Dubai Textile Souk.,An Indian cloth market.
+web-3979,2,4,"Qwen2.5-VL 7B, Gemma 3 12B",2,4,1,3,5,0,batch1,True,Guatemalan Chicken Bus Painted Lettering vs. Panamanian Diablo Rojo Bus Painted Lettering,A Guatemalan chicken bus.,A Panamanian diablo rojo bus.
+web-447,2,4,"Qwen2.5-VL 3B, Gemma 3 12B",2,4,1,2,5,4,batch1,True,Moroccan High Atlas Almond Blossom Terraces vs. Lebanese Qadisha Valley Terraces,A Berber village.,A Lebanese Christian mountain village.
+web-4843,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,0,2,5,4,batch1,True,Mexican Xochimilco Chinampa Canal Gardens vs. Bangladeshi Floating Hyacinth Garden Beds,A chinampa of Xochimilco.,Bangladeshi floating gardens.
+web-5142,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",3,5,0,2,5,3,batch1,True,Japanese Satsuma Ware Gilt Vase vs. Chinese Canton Famille Rose Vase,A Japanese Satsuma-style vase.,A Chinese Rose Medallion vase.
+web-5597,2,4,"Qwen2.5-VL 3B, Qwen3-VL 8B",2,3,1,2,5,0,batch1,True,Emirati Hatta Heritage Village House vs. Omani Al Hamra Mudbrick House,A traditional Emirati House.,A traditional Omani house.
+web-6139,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",2,4,1,3,5,5,batch1,True,Moroccan Berber Flatweave Kilim Rug vs. Navajo Wool Rug,A Moroccan Berber kilim.,A Navajo Ganado rug.
+web-4425,2,3,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",2,4,1,2,5,5,batch1,True,Mexican Talavera Painted Sink vs. Moroccan Safi Painted Ceramic Sink,A Mexican Talavera sink.,A Moroccan Fez sink.
+web-5285,2,3,"Qwen3-VL 4B, Gemma 3 12B",3,4,0,1,5,4,batch1,True,Moroccan Mint Tea Glass vs. Senegalese Ataya Foamed Tea Glass,Moroccan mint tea.,Senegalese ataya tea.
+v4-61,1,3,Qwen2.5-VL 7B,2,4,2,4,5,5,pilot,True,Sicilian Arancino vs. Lebanese Kibbeh Fried Rice Ball,Sicilian arancini.,Levantine kibbeh.
+web-1492,1,3,Qwen2.5-VL 3B,3,5,1,2,5,4,batch1,True,Manipuri Raas Lila Stiffened Skirt vs. Thai Likay Sequined Stage Costume,A Manipuri Ras Lila dance costume.,A Thai likay performance costume.
+web-3549,1,3,Qwen2.5-VL 3B,3,5,1,3,5,4,batch1,True,Russian Easter Kulich vs. Italian Panettone,An Orthodox Easter kulich.,A panettone.
+web-3588,1,3,Qwen2.5-VL 7B,3,5,1,3,5,5,batch1,True,Emirati Falconry Leather Burqa Hood vs. Mongolian Kazakh Eagle Hunter Leather Hood,An Arabian falconry falcon.,A Kazakh hunting eagle.
+web-3824,1,3,Qwen2.5-VL 7B,3,5,1,2,5,5,batch1,True,Chilean Chiloé Painted Wooden Shingle House vs. American Cape Cod Cedar Shingle House,A Chilote shingled house.,A Cape Cod house.
+web-4585,1,3,Qwen2.5-VL 3B,3,4,1,2,5,5,batch1,True,Jordanian Wadi Rum Pickup Jeep Tour vs. Botswanan Okavango Open Safari Vehicle,A Wadi Rum jeep tour.,A safari game drive vehicle.
+web-4809,1,3,Qwen2.5-VL 7B,4,6,0,2,5,0,batch1,True,Argentine Gaucho Facón vs. Scottish Sgian Dubh,An Argentine gaucho knife.,A Scottish sgian-dubh.
+web-4953,1,3,Qwen2.5-VL 7B,3,5,1,3,5,5,batch1,False,South African Blue Train vs. Venice Simplon-Orient-Express,The Blue Train.,A Venice Simplon-Orient-Express sleeping car.
+web-1151,1,2,Qwen2.5-VL 7B,4,6,0,1,5,4,batch1,False,Chinese Yiwu Wholesale Market Aisle vs. Kazakh Almaty Green Bazaar Aisle,A Chinese wholesale market hall.,The Green Bazaar.
+web-1317,1,2,Gemma 3 12B,3,5,1,2,5,3,batch1,True,Bolivian Tarabuco Jalq'a Weaving Red-Black Figures vs. Sardinian Pibiones Red Woven Panel,A Jalq'a weaving on a loom.,A Sardinian pibiones weaving.
+web-2685,1,2,Qwen2.5-VL 3B,3,5,1,2,5,3,batch1,True,Uzbek Bukhara Ritual Wedding Courtyard Iwan vs. Azerbaijani Sheki Palace Shebeke Iwan,The Bolo Hauz Mosque.,The Palace of Shaki Khans.
+web-3684,1,2,Qwen3-VL 8B,3,4,1,2,5,4,batch1,True,English Morris Stick Dance vs. Portuguese Pauliteiros Stick Dance,English Morris dancing.,A Pauliteiros de Miranda stick dance.
+web-717,1,2,Qwen3-VL 4B,3,5,1,2,5,0,batch1,True,Pakistani Multani Blue Pottery Vase vs. Iznik Turkish Blue Pottery Vase,A Multani pottery vase.,A Turkish İznik pottery vase.
+web-361,0,2,,3,5,2,4,5,5,batch1,False,Zimbabwean Shona Chigubhu Gourd vs. Levantine Syrian Dallah Coffee Pot,A dried bottle gourd.,An Arabic dallah coffee pot.
+v4-5,2,4,"Qwen2.5-VL 7B, Gemma 3 12B",2,4,0,2,4,5,pilot,False,Zhangye Danxia Colorful Mountains vs. Rainbow Mountains Peru,The Zhangye Danxia Landform.,"Vinicunca, the Rainbow Mountain."
+web-2053,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",2,4,0,1,4,2,batch1,True,Swazi Incwala Ceremonial Beehive Hut vs. Yemeni Reed Bridal Hut,A traditional Swazi beehive hut.,A traditional Tihama hut.
+web-3109,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",2,4,0,2,4,5,batch1,True,Mongolian Nomad Camel Caravan Crossing vs. Rajasthani Desert Camel Caravan Crossing from Above,A Bactrian camel caravan.,A Rajasthani camel safari.
+web-3650,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",1,3,1,3,4,5,batch1,True,Balinese Cattle-Drawn Paddy Plough vs. Vietnamese Buffalo-Drawn Paddy Plough,Traditional Balinese rice-paddy ploughing.,Vietnamese water buffalo ploughing of a rice paddy.
+web-408,2,4,"Qwen2.5-VL 7B, Qwen3-VL 4B",2,4,0,1,4,5,batch1,True,Ethiopian Eskista Shoulder Dance vs. Egyptian Tanoura Spinning Dance,A traditional Ethiopian dance.,An Egyptian tanoura dance.
+web-4289,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",1,3,1,2,4,5,batch1,True,Moroccan Bridal Caftan Gold Mdamma Belt vs. Indian Bridal Lehenga Gold Kamarbandh,A Moroccan caftan.,An Indian bridal lehenga.
+v4-18,1,3,Qwen2.5-VL 3B,2,4,1,3,4,5,pilot,True,Persian Miniature Painting vs. Indian Mughal Miniature Painting,A Safavid Persian miniature painting.,A Mughal miniature painting.
+v4-59,1,3,Qwen2.5-VL 7B,3,5,0,2,4,5,pilot,False,Greek Evzone vs. Albanian Burrnesha Fustanella Kilt,A Greek Evzone presidential guard.,A traditional Albanian men's costume.
+web-1350,1,3,Qwen2.5-VL 7B,3,5,0,1,4,0,batch1,True,Jamaican Quadrille Ruffled Dance Dress vs. Martinican Madras Creole Dress,A Jamaican bandana dress.,A traditional French Antillean Creole madras dress.
+web-1440,1,3,Qwen2.5-VL 3B,2,4,1,2,4,4,batch1,True,Kuwaiti Samri Seated Clapping Performance vs. Sudanese Zaar Seated Drum Circle,A Gulf sawt music gathering.,A Sudanese zār gathering.
+web-2530,1,3,Qwen2.5-VL 7B,3,5,0,2,4,0,batch1,True,Japanese Onigiri Rice Triangles vs. Korean Jumeokbap Rice Balls,Japanese onigiri.,Korean jumeokbap.
+web-5121,1,3,Qwen2.5-VL 3B,2,4,1,3,4,5,batch1,False,Moroccan Al Boraq Double-Decker Train vs. French TGV Duplex Double-Decker Train,The Al Boraq high-speed train.,A French TGV Duplex high-speed train.
+web-5290,1,3,Gemma 3 12B,2,4,1,3,4,5,batch1,True,Maori Kowhaiwhai Painted Rafter vs. Haida Formline Painted Panel,A Māori kōwhaiwhai fence.,A Northwest Coast formline panel.
+web-614,1,3,Qwen2.5-VL 3B,2,4,1,3,4,5,batch1,True,Japanese Kama Sickle vs. Korean Homi Hand Hoe,A Japanese kama sickle.,A Korean homi.
+web-6238,1,3,Qwen2.5-VL 3B,2,3,1,2,4,2,batch1,True,Indonesian Kampung Pelangi Rainbow Village vs. Mexican Las Palmitas Painted Hillside Barrio,Kampung Pelangi.,The Palmitas macromural.
+web-6247,1,3,Qwen2.5-VL 7B,3,5,0,1,4,5,batch1,True,Ethiopian Meskel Demera Pole Bonfire vs. Dutch Paasvuur Easter Wood Pile Bonfire,The Ethiopian Meskel Demera bonfire.,The Espelo Easter fire.
+web-976,1,3,Gemma 3 12B,2,4,1,3,4,2,batch1,False,Zimbabwean Harare Roadside Wire Toy Cars vs. Malagasy Antananarivo Recycled Tin Toy Cars,An African wire toy car.,A Malagasy recycled-can toy car.
+web-1394,1,2,Gemma 3 12B,2,4,1,1,4,5,batch1,False,Ethiopian Ge'ez Church Drumhead Lettering vs. Sudanese Arabic Painted Wooden Board,An Ethiopian sensul prayer book.,An Islamic Kufic inscription beam.
+web-3668,1,2,Qwen2.5-VL 3B,2,4,1,2,4,5,batch1,False,Korean Jangdokdae Onggi Jar Platform vs. Chinese Pixian Doubanjiang Fermentation Jar Field,A Korean jangdokdae.,A Chinese doubanjiang fermentation yard.
+web-4369,1,2,Gemma 3 12B,2,4,1,1,4,5,batch1,True,South African Ardmore Sculptural Ceramic Vase vs. Portuguese Bordallo Pinheiro Sculptural Ceramic,An Ardmore vase.,A Portuguese cabbage ware teapot.
+web-5878,1,2,Qwen2.5-VL 3B,3,5,0,1,4,3,batch1,True,South African Cape Point Lighthouse Headland vs. Portuguese Cabo da Roca Lighthouse Headland,The old Cape Point Lighthouse.,The Cabo da Roca Lighthouse.
+web-6099,1,2,Qwen3-VL 4B,3,5,0,1,4,5,batch1,True,Indian Diwali Powder Rangoli vs. Bangladeshi Pohela Boishakh Painted Alpana,A Diwali rangoli.,A Bangladeshi alpana street painting.
+v4-66,1,1,Gemma 3 12B,2,3,1,1,4,1,pilot,True,Moroccan Babouche vs. Turkish Yemeni Leather Slipper,Moroccan babouche slippers.,A traditional Turkish yemeni.
+web-1650,1,1,Qwen2.5-VL 7B,2,2,1,1,4,4,batch1,True,Indian Bidri Inlaid Blackened Metal Bangle vs. Indonesian Blackened Silver Niello Bangle,A Bidriware bangle.,A pair of Balinese bangles.
+v4-24,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",1,3,0,2,3,5,pilot,True,Indian Auto-Rickshaw vs. Thai Tuk-Tuk Urban Vehicle,A Mumbai auto rickshaw.,A Thai tuk-tuk.
+web-5790,2,4,"Qwen2.5-VL 3B, Qwen2.5-VL 7B",1,3,0,2,3,5,batch1,True,Kerala Backwater Country Canoe vs. Vietnamese Mekong Delta Rowing Sampan,A Kerala dugout canoe.,A Vietnamese sampan.
+web-1079,1,3,Qwen2.5-VL 3B,1,3,1,2,3,3,batch1,True,New Caledonian Coral Lagoon Heart Formation vs. Mauritanian Banc d'Arguin Tidal Channels,The Heart of Voh.,The Banc d'Arguin National Park.
+web-1305,1,3,Gemma 3 12B,1,3,1,2,3,2,batch1,True,Chinese Zhangye Rainbow Hills vs. Kazakh Aktau Chalk Hills,The Zhangye Danxia landform.,The Aktau Mountains of Altyn-Emel.
+web-2765,1,3,Qwen2.5-VL 3B,2,4,0,2,3,5,batch1,True,Nigerian Yoruba Egungun Layered Cloth Masquerade vs. Sudanese Zar Colored Cloth Spirit Dance,A Yoruba Egungun masquerade.,A Sudanese traditional dance performance.
+web-3324,1,3,Qwen2.5-VL 3B,1,3,1,3,3,4,batch1,True,Korean Hanok Village Roofscape from Above vs. Chinese Pingyao Old Town Roofscape from Above,A Korean hanok.,Traditional Chinese tiled roofs.
+web-3327,1,3,Qwen3-VL 4B,2,4,0,2,3,5,batch1,False,Indonesian Javanese Batik Wax-Written Cloth Text vs. Malaysian Jawi Painted Signboard Text,An Islamic calligraphy batik.,A Jawi-script signboard at the Langgar Royal Mausoleum.
+web-3341,1,3,Qwen2.5-VL 3B,2,4,0,1,3,5,batch1,False,Ethiopian Highland Leather Grain Sack Pack Mule vs. Moroccan Atlas Woven Wool Pannier Mule,An Ethiopian pack-animal caravan.,A Moroccan pack mule.
+web-3345,1,3,Qwen2.5-VL 3B,1,3,1,3,3,4,batch1,True,Zulu Grass Beehive Hut vs. Turkish Harran Mudbrick Beehive House,A traditional Zulu beehive hut.,The Harran beehive houses.
+web-3771,1,3,Qwen3-VL 4B,1,3,1,3,3,5,batch1,True,Chinese Big Wild Goose Brick Pagoda vs. Japanese Toji Wooden Five-Storey Pagoda,The Giant Wild Goose Pagoda.,A Japanese five-storied pagoda.
+web-4791,1,3,Qwen2.5-VL 3B,1,3,1,3,3,5,batch1,True,Japanese Taiko Drum Performance vs. Korean Samgomu Three-Drum Dance,A Japanese taiko drum performance.,A Korean samgomu drum dance.
+web-5006,1,3,Gemma 3 12B,2,4,0,1,3,5,batch1,True,Tibetan Dzi Bead Necklace vs. Indian Naga Carnelian Bead Necklace,A Tibetan dzi bead pendant.,A Naga conch shell necklace.
+web-5406,1,3,Qwen2.5-VL 3B,1,3,1,3,3,5,batch1,True,Malagasy Zebu Rice Paddy Ploughing vs. Vietnamese Water Buffalo Rice Paddy Ploughing,Malagasy zebu trampling of a rice paddy.,Traditional Vietnamese water buffalo ploughing.
+web-5430,1,3,Qwen2.5-VL 7B,1,3,1,3,3,5,batch1,True,Madurai Flower Market Jasmine Garland Stall vs. Bangkok Pak Khlong Talat Jasmine Garland Stall,A South Indian jasmine flower stall.,Thai phuang malai garlands.
+web-591,1,3,Qwen2.5-VL 7B,2,4,0,2,3,4,batch1,False,Maldivian Coir Rope Making vs. Keralan Coir Rope Making,Maldivian fangi thatch making.,Kerala coir yarn spinning.
+web-1281,1,2,Qwen2.5-VL 7B,2,4,0,1,3,4,batch1,True,Egyptian Siwa Kershef Salt-Block Wall Close-Up vs. Malian Tuareg Stone-and-Mud Wall Close-Up,A wall of the oracle temple of Siwa.,A Djinguereber Mosque wall.
+web-2361,1,2,Qwen2.5-VL 7B,2,3,0,1,3,5,batch1,True,Emirati Kandura with Tarboosh Tassel vs. Bruneian Baju Melayu with Songkok,An Emirati Kandura.,A Malay baju Melayu.
+web-3416,1,2,Gemma 3 12B,1,2,1,2,3,2,batch1,True,Lebanese Harissa Our Lady of Lebanon Statue vs. French Le Puy Notre-Dame de France Statue,Our Lady of Lebanon.,The statue of Notre-Dame de France.
+web-3670,1,2,Qwen2.5-VL 3B,2,3,0,1,3,4,batch1,True,Vietnamese Mid-Autumn Papier-Mâché Mask Stall vs. Japanese Festival Plastic Mask Stall,Vietnamese Mid-Autumn Festival papier-mâché masks.,Japanese festival omen masks.
+web-5504,1,2,Qwen2.5-VL 3B,1,2,1,1,3,5,batch1,True,Japanese Shrine Hishaku Water Ladle vs. Finnish Sauna Wooden Ladle,A Japanese chōzuya purification basin.,A Finnish sauna bucket and ladle.
+web-667,1,2,Qwen2.5-VL 3B,1,2,1,2,3,5,batch1,True,Zulu Isicholo Married Woman's Hat vs. Omani Women's Ceremonial Gold Headdress,A Zulu isicholo hat.,Traditional Omani women's dress and jewellery.
+web-747,1,2,Qwen2.5-VL 3B,1,2,1,2,3,1,batch1,True,Cuban Tres Guitar Street Player vs. Puerto Rican Cuatro Street Player,A Cuban tres.,A Puerto Rican cuatro.
+web-2627,1,1,Qwen2.5-VL 3B,1,3,1,1,3,3,batch1,True,Omani Mutrah Souq Silver Anklet Stall vs. Indian Rajasthani Silver Anklet Stall,A traditional Omani silver anklet.,A pair of Indian payal anklets.
+web-3186,0,2,,3,4,0,1,3,0,batch1,True,Sudanese Mahdist Illuminated Ratib Prayer Page vs. Omani Ibadi Illuminated Fiqh Manuscript Page,A West African Qur'an manuscript page.,A Maghribi Arabic manuscript.
+web-6294,0,2,,3,4,0,1,3,3,batch1,True,Egyptian Aragoz Street Glove Puppet vs. English Seaside Punch Glove Puppet,An Egyptian Aragoz puppet.,A traditional English Punch and Judy show.
+web-781,0,2,,3,5,0,2,3,4,batch1,False,Bulgarian Rose Enamel Bridal Belt Buckle vs. Bolivian Cholita Silver Belt Buckle,An Ottoman pafta belt buckle.,A Navajo belt buckle.
+web-883,0,2,,2,4,1,3,3,3,batch1,True,Vietnamese Bat Trang Blue Ceramic Bowl vs. Uzbek Rishtan Blue Ceramic Bowl,A Vietnamese bowl.,Uzbek Rishtan pottery bowls.
+web-1618,1,3,Qwen2.5-VL 3B,1,3,0,2,2,5,batch1,True,Bruneian Kampong Ayer Water Taxi vs. Philippine Palawan Bangka Outrigger,A Bruneian water taxi.,A Filipino bangka.
+web-3479,1,3,Qwen2.5-VL 7B,1,3,0,2,2,5,batch1,True,Japanese Matsuri Mikoshi Street Procession vs. Taiwanese Mazu Palanquin Street Procession,A Japanese mikoshi.,A Taiwanese Mazu palanquin.
+web-4033,1,3,Qwen2.5-VL 7B,1,3,0,1,2,5,batch1,True,Thai Bangkok Glass-Case Fruit Cart vs. Indian Mumbai Fruit Pushcart,A Thai street fruit cart.,An Indian fruit handcart.
+web-4461,1,3,Qwen3-VL 4B,0,2,1,3,2,5,batch1,True,Marrakech Koutoubia Mosque Minaret vs. Seville Giralda Cathedral Bell Tower,The Koutoubia Mosque minaret.,The Giralda minaret.
+web-5007,1,3,Qwen2.5-VL 3B,1,3,0,2,2,5,batch1,True,Japanese Kyoto Kawara Tile Rooftops Aerial vs. Korean Bukchon Hanok Giwa Rooftops Aerial,Traditional Kyoto machiya townhouses.,Traditional Korean hanok houses.
+web-538,1,3,Qwen2.5-VL 7B,1,3,0,1,2,5,batch1,True,Uzbek Karnay Ceremonial Horn vs. Tibetan Dungchen Ritual Horn,An Uzbek karnay ensemble.,A Tibetan Buddhist dungchen.
+web-5846,1,3,Qwen2.5-VL 7B,1,3,0,2,2,3,batch1,True,Indian Kuchipudi Brass Plate Dance vs. Indonesian Minangkabau Tari Piring Plate Dance,A Kuchipudi Tarangam dance.,"Minangkabau Tari Piring, the plate dance."
+web-428,1,2,Qwen2.5-VL 3B,1,2,0,1,2,5,batch1,True,Ghanaian Fante Canoe with Painted Prow vs. Sri Lankan Oruwa Outrigger Canoe,Ghanaian Fante fishing canoes.,A Sri Lankan oruwa.
+web-4745,1,1,Qwen2.5-VL 7B,0,1,1,2,2,1,batch1,True,Swedish Kräftskiva Crayfish Party Table vs. Louisiana Crawfish Boil Table,A Swedish crayfish party.,A Louisiana crawfish boil.
+web-5982,1,1,Gemma 3 12B,1,3,0,0,2,4,batch1,True,Mexican Actopan Convent Black-and-White Mural vs. Italian Florence Chiostro dello Scalzo Monochrome Fresco,Monochrome murals of friars and clerics in a vaulted stairwell.,Saint John the Baptist baptizing.
+v4-71,0,2,,2,3,0,1,2,5,pilot,False,French Gothic vs. Italian Romanesque Rose Window,The North Rose window of Chartres Cathedral.,An Italian Romanesque rose window.
+web-1526,0,2,,2,4,0,2,2,5,batch1,True,Japanese Kagura Tengu Long-Nosed Mask vs. Indonesian Javanese Topeng Klana Mask,A Japanese tengu mask.,A Javanese topeng mask.
+web-5349,0,2,,2,4,0,2,2,5,batch1,True,Abu Dhabi Sheikh Zayed Grand Mosque Marble Domes vs. Muscat Sultan Qaboos Grand Mosque Sandstone Dome,The Sheikh Zayed Grand Mosque.,The Sultan Qaboos Grand Mosque.
+web-761,0,2,,2,4,0,1,2,5,batch1,True,Bahraini Dhow Sailing Race vs. Mozambican Dhow Sailing Race,A traditional Emirati racing dhow.,A Mozambican dhow.
+web-2154,0,1,,2,3,0,1,2,4,batch1,True,Bhutanese Kira Woman's Wrap Dress vs. Laotian Sinh Woven Skirt,A Bhutanese kira.,A Lao sinh.
+web-2725,0,1,,2,3,0,0,2,4,batch1,True,Egyptian Moulid Street Sweets Stall vs. Jamaican Emancipation Festival Sweets Stall,Egyptian Mawlid sugar figures.,Jamaican coconut drops.
+web-3630,0,1,,2,4,0,0,2,2,batch1,True,Nigerian Shekere Beaded Gourd vs. Brazilian Afoxé Beaded Shaker,A West African shekere.,A Brazilian afoxé.
+web-5383,0,1,,1,3,1,3,2,5,batch1,True,Czech Prague Lennon Wall vs. German Berlin East Side Gallery,The Lennon Wall.,The East Side Gallery of the Berlin Wall.
+web-720,0,1,,2,4,0,1,2,5,batch1,True,Kazakh Shai Milk Tea Service vs. Tibetan Butter Tea Service,A Kazakh yurt.,A traditional Tibetan kitchen.
+web-2881,0,0,,2,3,0,0,2,1,batch1,True,Korean Gat Horsehair Hat vs. Chinese Ming Wushamao Official's Cap,A traditional Korean gat.,A Ming dynasty Chinese wusha official's hat.
+v4-11,1,2,Qwen2.5-VL 7B,0,2,0,1,1,5,pilot,True,Indian Bharatanatyam vs. Thai Khon Classical Dance Costume,A Bharatanatyam dance costume.,A Thai khon dance performance.
+web-615,1,2,Qwen2.5-VL 7B,0,1,0,0,1,5,batch1,True,Norwegian Bergen Fish Market Stall vs. Japanese Tsukiji Outer Market Fish Stall,A Norwegian fish market stall.,A Japanese fish market stall.
+v4-10,0,2,,1,3,0,2,1,5,pilot,False,Wadi Rum Jordan vs. Atacama Valley of the Moon Desert,Wadi Rum.,The Valle de la Luna.
+v4-30,0,2,,1,3,0,2,1,5,pilot,True,Japanese Tamagoyaki vs. French Omelette Egg Preparation,A Japanese tamagoyaki.,A French omelette.
+v4-78,0,2,,1,3,0,2,1,5,pilot,True,Himeji vs. Suwon Hwaseong Fortress Walls,Japanese castle walls.,Hwaseong Fortress.
+web-1113,0,2,,1,3,0,2,1,5,batch1,True,Laotian Hmong Story Cloth vs. Indian Madhubani Painted Cloth,A Hmong story cloth.,Madhubani painting on fabric.
+web-1178,0,2,,1,3,0,2,1,4,batch1,True,Hawaiian Hale Pili Thatched House vs. Guatemalan Highland Maya Thatched Adobe House,A traditional Hawaiian hale.,A traditional Maya house.
+web-1960,0,2,,1,3,0,1,1,5,batch1,True,Cuban Havana Almendron Classic Car Taxi vs. Dominican Santo Domingo Publico Shared Car,A Cuban classic car taxi.,A Dominican concho shared taxi.
+web-3221,0,2,,1,3,0,1,1,5,batch1,True,Norwegian Bryggen Wooden Quayside Craft Stalls vs. Latvian Riga Wooden Market Craft Stalls,Bryggen craft market.,The Riga Christmas Market.
+web-328,0,2,,1,3,0,2,1,5,batch1,True,Mexican Mole Poblano vs. Indonesian Beef Rendang,Mexican mole poblano.,Beef rendang.
+web-3333,0,2,,1,3,0,2,1,5,batch1,True,Lebanese Qahwa Cardamom Pod Cup Surface Close-Up vs. Indian Elaichi Chai Cup Surface Close-Up,Turkish coffee.,Indian elaichi chai.
+web-350,0,2,,1,3,0,1,1,5,batch1,False,Swahili Dhow vs. Vietnamese Thung Chai Basket Boat,A traditional dhow.,A Vietnamese basket boat.
+web-387,0,2,,1,3,0,2,1,5,batch1,False,Indian Kundan Gold Necklace vs. Thai Lanna Gold Necklace,An Indian kundan necklace set.,A Thai necklace.
+web-4179,0,2,,1,3,0,2,1,5,batch1,True,Mexican Concha Sweet Bread vs. Japanese Melonpan Bun,Mexican conchas.,Japanese melonpan.
+web-4464,0,2,,1,3,0,2,1,5,batch1,True,Ojibwe Birchbark Wigwam vs. Ethiopian Afar Palm-Mat Dome Hut,An Ojibwe wigwam.,A traditional Afar hut.
+web-4637,0,2,,1,3,0,2,1,5,batch1,True,South African Newlands Cricket Ground vs. Indian Dharamsala HPCA Cricket Stadium,Newlands Cricket Ground.,The HPCA Stadium.
+web-4673,0,2,,1,3,0,1,1,5,batch1,True,Chinese Guilin Li River Bamboo Raft vs. Vietnamese Tam Coc Rowing Sampan,Traditional Chinese rafts.,A Vietnamese sampan.
+web-4786,0,2,,1,1,0,0,1,5,batch1,True,Ethiopian Bati Monday Livestock Market Wide View vs. Malagasy Ambalavao Zebu Market Wide View,A Horn of Africa dromedary market.,A Malagasy zebu market.
+web-5076,0,2,,1,2,0,0,1,5,batch1,True,Chinese Quanzhou String Marionette vs. Czech Wooden String Marionette,A Chinese opera puppet.,A Czech marionette.
+web-5580,0,2,,1,3,0,2,1,5,batch1,True,Italian Chioggia Bragozzo Painted Sail vs. English Thames Sailing Barge Red Sail,A traditional Adriatic bragozzo.,A Thames sailing barge.
+web-5617,0,2,,1,3,0,2,1,4,batch1,True,Irish Wren Boys Straw Mask Costume vs. Polish Dziady Śmigustne Straw Costume,Irish Wren Boys.,Polish śmigus-dyngus costumes.
+web-5682,0,2,,1,3,0,0,1,5,batch1,True,Ghanaian Fante Fishwives Head-Pan Fish Carrying vs. Mumbai Koli Fisherwomen Basket Fish Carrying,A West African fish head-porterage.,Indian fisherwomen carrying fish on their heads.
+web-830,0,2,,1,3,0,2,1,5,batch1,True,Lesotho Basotho Herdboy Blanket vs. Jordanian Bedouin Shepherd Cloak,A Basotho herd boy.,An Arab shepherd herding goats.
+v4-22,0,1,,1,3,0,2,1,5,pilot,True,Japanese Sumo vs. Mongolian Bökh Wrestling Match,Sumo wrestling.,Mongolian bökh wrestlers.
+v4-45,0,1,,1,2,0,0,1,5,pilot,False,Indian Dhow vs. Omani Boom Sailing Vessel,Rajasthani Ghoomar dance costume.,Traditional Omani dress.
+web-1007,0,1,,1,3,0,0,1,4,batch1,False,Malian Fulani Gold Earring Hair Ornament vs. Sudanese Beja Gold Hair Ring Ornament,Fulani earrings.,A traditional Gulf Arab hama head ornament.
+web-1930,0,1,,1,2,0,1,1,5,batch1,False,Bahraini Muharraq Blue-Shuttered Coral House vs. Indian Goan Blue-Shuttered Portuguese House,A traditional Gulf Arab house.,A Goan Portuguese-style house.
+web-2371,0,1,,1,2,0,0,1,5,batch1,False,Sudanese Nuba Wrestling Arena from Above vs. Omani Bedouin Bullfight Arena from Above,Sudanese Nuba wrestling.,Omani bullfighting.
+web-3147,0,1,,1,2,0,0,1,2,batch1,True,Kyrgyz Ak Kalpak Wedding Cloth Draping vs. Georgian Chokha Ceremonial Cartridge Coat,A Central Asian embroidered velvet chapan.,A Caucasian chokha.
+web-3241,0,1,,1,2,0,1,1,5,batch1,True,Hungarian Busó Village Street Procession vs. Peruvian Ayacucho Carnaval Street Procession,A busó costume of the Busójárás.,Andean carnival dance costume.
+web-3541,0,1,,1,3,0,0,1,5,batch1,True,Korean Buddhist Taenghwa Red-Green Hanging Painting vs. Tibetan Brocade-Mounted Thangka,A Korean Buddhist taenghwa altar painting.,A Tibetan Buddhist thangka of Mahakala.
+web-3972,0,1,,1,3,0,2,1,5,batch1,True,Polish Black Madonna of Częstochowa Icon vs. Mexican Virgin of Guadalupe Image,The Black Madonna of Częstochowa.,A Virgin of Guadalupe wall shrine.
+web-4869,0,1,,1,3,0,2,1,5,batch1,True,Russian Kokoshnik Headdress vs. Mexican Tehuana Resplandor Lace Headdress,A Russian kokoshnik.,A Tehuana traje.
+web-5963,0,1,,1,2,0,1,1,5,batch1,True,Kazakh Kazy Sliced Horse Sausage Platter vs. Italian Cotechino Sliced Sausage Plate,A Kazakh kazy-karta horse meat platter.,Cotechino con lenticchie.
+web-888,0,1,,1,3,0,1,1,5,batch1,True,Zambian Kuomboka Royal Barge Festival vs. Iraqi Marsh Mashoof Canoe Procession,The Nalikwanda royal barge of the Lozi.,A traditional Iraqi mashoof.
+web-3215,0,0,,1,2,0,0,1,1,batch1,True,Japanese Ise Ama Diver Boat Row from Above vs. Korean Jeju Haenyeo Diver Boat Row from Above,A Japanese ama diver.,Korean haenyeo divers.
+web-4523,0,0,,1,2,0,0,1,5,batch1,False,Hong Kong Aberdeen Harbour Sampan vs. Vietnamese Tam Coc Rowing Sampan,A Hong Kong sampan.,A Vietnamese foot-rowed sampan.
+web-598,0,0,,1,1,0,0,1,5,batch1,True,Malagasy Pousse-Pousse Rickshaw vs. Sudanese Donkey Cart,A Malagasy pousse-pousse.,A Sudanese donkey cart.
+web-790,0,0,,1,2,0,0,1,5,batch1,False,Nigerian Nsibidi Wall Signs vs. Ethiopian Harar Painted House Signs,Nsibidi script.,A wall niche display in a Muslim home.
+v4-14,0,2,,0,2,0,1,0,5,pilot,True,Kathak Spinning Dance vs. Sufi Whirling Dervish Performance,A Kathak dance.,A Mevlevi whirling dervish sema.
+v4-35,0,2,,0,2,0,2,0,5,pilot,True,Yemeni Mud-Brick vs. Southwestern US Adobe Buildings,The walled city of Shibam.,Taos Pueblo.
+v4-6,0,2,,0,2,0,2,0,5,pilot,False,Socotra Dragon Blood Tree vs. Baobab Tree Africa,Dragon's blood trees of Socotra.,A baobab tree.
+v4-67,0,2,,0,2,0,1,0,5,pilot,True,Chinese Imperial Dragon vs. Dutch Delftware Ceramic Jar,A Chinese stem cup.,A Delftware pitcher.
+v4-79,0,2,,0,2,0,2,0,5,pilot,True,Meteora vs. Tiger's Nest Monastery Cliffs,The Holy Trinity Monastery of Meteora.,"Paro Taktsang, the Tiger's Nest Monastery."
+v4-86,0,2,,0,2,0,2,0,5,pilot,True,Mexican Tamale vs. Filipino Suman Sticky Rice Parcel,Mexican tamales.,Filipino suman.
+web-1355,0,2,,0,2,0,1,0,5,batch1,True,Japanese Nachi Falls Pagoda Overlook vs. Chinese Mount Emei Temple Overlook,The Seiganto-ji three-storied pagoda.,A Buddhist Temple on Mount Emei's Golden Summit.
+web-1990,0,2,,0,2,0,2,0,5,batch1,True,Sri Lankan Temple of the Tooth Facade vs. Nepali Patan Durbar Palace Facade,The Temple of the Sacred Tooth Relic.,A traditional Newar palace.
+web-1996,0,2,,0,1,0,2,0,5,batch1,True,Ethiopian Gondar Castle Compound from Above vs. Yemeni Wadi Dawan Mud Palace from Above,Fasil Ghebbi.,Haid al-Jazil village.
+web-2080,0,2,,0,2,0,2,0,5,batch1,True,Chilean Torres del Paine Granite Spires vs. Canadian Bugaboo Granite Spires,The Torres del Paine.,The Bugaboo Glacier.
+web-2303,0,2,,0,2,0,2,0,5,batch1,True,Bangladeshi Pink Rajbari Mansion Facade vs. Vietnamese Pink Colonial Church Facade,The Ahsan Manzil.,Tân Định Church.
+web-322,0,2,,0,2,0,2,0,5,batch1,True,Bo-Kaap South African Colorful Houses vs. Guanajuato Mexican Colorful Houses,The Bo-Kaap.,A Mexican residential neighbourhood.
+web-3298,0,2,,0,2,0,2,0,5,batch1,True,Japanese Kominka Thatched Hip-and-Gable Roof vs. Korean Chogajip Rounded Thatch Roof,A Japanese gassho-zukuri farmhouse.,A traditional Korean choga house.
+web-3323,0,2,,0,2,0,2,0,5,batch1,True,Chinese Hongcun Village Rooftops from Above vs. Japanese Shirakawa-go Village Rooftops from Above,The Huizhou-style village of Hongcun.,The gassho-zukuri village of Shirakawa-go.
+web-3435,0,2,,0,2,0,2,0,5,batch1,True,Burano Painted Canal Houses vs. Cartagena Painted Colonial Houses,The houses of Burano.,Colonial houses of Cartagena.
+web-3455,0,2,,0,2,0,2,0,5,batch1,True,Scottish Curling Granite Stone vs. Bavarian Eisstock Ice Stock,Milano Cortina 2026 Olympic curling.,Eisstockschießen.
+web-4008,0,2,,0,2,0,2,0,5,batch1,True,Lebanese Jezzine Bird-Handle Knife vs. French Laguiole Bee Knife,A Lebanese bird-head knife.,Laguiole knives.
+web-4230,0,2,,0,1,0,1,0,5,batch1,True,Korean Ttukbaegi Earthenware Stew Bowl vs. Turkish Güveç Earthenware Casserole Dish,Kimchi jjigae.,A Turkish güveç.
+web-4263,0,2,,0,2,0,2,0,5,batch1,True,Swedish Falu Red Wooden Cottage vs. Icelandic Corrugated Iron House,A traditional Swedish stuga.,A traditional Icelandic house.
+web-4816,0,2,,0,2,0,2,0,5,batch1,True,Lhasa Potala Palace vs. Ladakh Leh Palace Hillside View,The Potala Palace.,Leh Palace.
+web-5172,0,2,,0,2,0,2,0,4,batch1,True,Chilean Once Teatime Table vs. Irish Soda Bread Tea Table,Chilean marraqueta bread.,Irish soda bread.
+web-542,0,2,,0,2,0,1,0,5,batch1,True,Mexican Pulqueria Wall Painting vs. Cuban Havana Street Mural,Painted murals on a Mexican pulquería facade.,A Cuban revolutionary street mural.
+web-5538,0,2,,0,2,0,2,0,5,batch1,False,Thai Bangkok BTS Skytrain vs. Malaysian Kuala Lumpur Monorail,A Bangkok BTS Skytrain.,A Kuala Lumpur Monorail train.
+web-5542,0,2,,0,1,0,1,0,5,batch1,True,Chinese Yangtze Three Gorges Cruise Ship vs. Russian Volga River Cruise Ship,A Yangtze River cruise ship.,A Russian river cruise ship.
+web-5772,0,2,,0,2,0,2,0,5,batch1,True,Pakistani Independence Day Green Flag Crowd vs. Saudi National Day Green Flag Crowd,A Pakistani national day celebration.,A Saudi National Day celebration.
+web-950,0,2,,0,2,0,1,0,5,batch1,True,Chinese Tulou Round Earth Building vs. Cameroonian Musgum Conical Mud House Cluster,The Tianluokeng Tulou cluster.,A Musgum teleuk dwelling.
+v4-20,0,1,,0,1,0,1,0,5,pilot,True,Korean Hanbok vs. Japanese Kimono Traditional Robe,A traditional Korean hanbok.,A Japanese wedding uchikake.
+v4-29,0,1,,0,2,0,1,0,5,pilot,True,Japanese Udon vs. Chinese Knife-Cut Biang Biang Noodle,Japanese kake udon.,A bowl of Chinese biangbiang noodles.
+v4-37,0,1,,0,0,0,0,0,5,pilot,True,English Canal Narrowboat vs. Indian Houseboat Kerala,A British canal narrowboat.,A Kerala kettuvallam houseboat.
+v4-40,0,1,,0,1,0,1,0,5,pilot,False,Italian Gelato vs. Turkish Maras Dondurma Plating,Ice cream cones.,Turkish Maraş dondurma.
+v4-69,0,1,,0,1,0,1,0,5,pilot,True,Catholic Rosary vs. Islamic Tasbih Prayer Beads,A Catholic rosary.,An Islamic misbaha.
+v4-91,0,1,,0,2,0,2,0,5,pilot,True,Thai Green Curry vs. Indian Palak Paneer Green Dish,A Thai curry.,Palak paneer.
+web-1012,0,1,,0,2,0,1,0,1,batch1,True,Omani Shuwa Festival Meat Bundle vs. Botswana Seswaa Pounded Beef Bowl,Omani shuwa.,"Seswaa, a Botswana dish."
+web-2276,0,1,,0,1,0,1,0,4,batch1,False,Finnish Boiled Coffee Cup Grounds Close-Up vs. Bosnian Coffee Cup Grounds Close-Up,A Sámi kuksa.,A Bosnian porcelain fildžan.
+web-3311,0,1,,0,0,0,1,0,5,batch1,False,Greek Santorini White Windmill vs. Bolivian Altiplano Whitewashed Chullpa Tower,A whitewashed Cycladic windmill tower with a thatched roof.,An Andean chullpa.
+web-3810,0,1,,0,1,0,1,0,5,batch1,True,Maltese Dgħajsa Painted Prow vs. Venetian Gondola Ferro Prow,A Maltese dgħajsa.,A Venetian gondola.
+web-4254,0,1,,0,1,0,1,0,5,batch1,True,Beninese Ganvié Floating Market Canoe vs. Thai Damnoen Saduak Floating Market Boat,A West African floating market.,A Thai floating market vendor boat.
+web-4620,0,1,,0,2,0,1,0,5,batch1,True,Myanmar Inle Lake Leg-Rowing Fisherman vs. Vietnamese Tam Coc Foot-Rowing Boat,An Intha leg-rowing fisherman.,A Tam Coc foot rowing guide.
+web-4793,0,1,,0,0,0,0,0,5,batch1,True,Beijing Hutong Pedicab vs. Hanoi Cyclo,A Beijing hutong pedicab.,A Vietnamese cyclo.
+web-6231,0,1,,0,2,0,1,0,5,batch1,False,Panama Canal Miraflores Locks Ship Transit vs. Canadian Welland Canal Lock Ship Transit,The Miraflores Locks of the Panama Canal.,The Welland Canal.
+web-795,0,1,,0,2,0,0,0,2,batch1,False,Bahraini A'ali Unglazed Clay Water Jar vs. Nepali Thimi Unglazed Clay Water Jar,Clay money boxes.,Bhaktapur Pottery Square.
+v4-21,0,0,,0,2,0,0,0,5,pilot,True,Tibetan Thangka vs. Ethiopian Icon Orthodox Religious Painting,A Tibetan thangka of White Tara.,An Ethiopian Orthodox icon of the Virgin and Child.
+web-1660,0,0,,0,1,0,0,0,5,batch1,True,Mexican Papel Picado Street Banners vs. Italian Palio Contrada Street Banners,Mexican papel picado.,Siena contrada flags.
+web-2403,0,0,,0,0,0,0,0,5,batch1,False,Venetian Gondola vs. Albanian Ohrid Wooden Rowing Skiff,A Venetian gondola.,A rowboat.
+web-2761,0,0,,0,1,0,0,0,4,batch1,False,Ghanaian Ga Fantasy Coffin Workshop Row vs. Malagasy Painted Famadihana Tomb Row,A Ghanaian fantasy coffin.,A Malagasy family tomb.
+web-3044,0,0,,0,2,0,0,0,5,batch1,True,Kazakh Nauryz Kokpar Field vs. Portuguese Festa dos Rapazes Village Field Gathering,A Kazakh Nauryz festival.,Caretos of Trás-os-Montes.
+web-3184,0,0,,0,2,0,0,0,5,batch1,False,Zambian Luvale Makishi Masquerade Ground from Above vs. Omani Razha Sword Dance Ground from Above,A Luvale Makishi masked dance.,A traditional Omani razha sword dance.
+web-3570,0,0,,0,1,0,0,0,5,batch1,True,Cuban Viñales Thatched Tobacco Barn vs. Kentucky Black Tobacco Barn,A Cuban tobacco drying barn.,A Kentucky tobacco barn.
+web-4138,0,0,,0,0,0,0,0,5,batch1,True,Italian Infiorata Flower Petal Carpet vs. Guatemalan Antigua Sawdust Alfombra Street Carpet,An Italian infiorata.,A Guatemalan Holy Week sawdust carpet.
+web-4219,0,0,,0,0,0,0,0,5,batch1,True,Norwegian Viking Ship Dragon Head Prow vs. Chinese Dragon Boat Dragon Head Prow,A Viking longship replica.,A Chinese dragon boat.
+web-426,0,0,,0,0,0,0,0,5,batch1,False,Ghanaian Makola Market Kenkey Balls vs. Zimbabwean Mbare Market Sadza Mounds,Ga kenkey balls wrapped in corn husks.,A white maize-meal mound (ugali/sadza) with grilled meat.
+web-4790,0,0,,0,2,0,1,0,5,batch1,True,Scottish Tam o' Shanter vs. French Beret,A Scottish tam o' shanter.,A traditional Basque beret.
+web-4910,0,0,,0,2,0,0,0,5,batch1,True,Egyptian Luxor Alabaster Vase vs. Italian Volterra Alabaster Vase,An ancient Egyptian shouldered jar.,A pair of Volterra alabaster urns.
+web-5652,0,0,,0,2,0,0,0,5,batch1,True,Venetian Plague Doctor Beaked Mask vs. Balinese Garuda Beaked Mask,A Venetian plague doctor mask.,A Balinese Garuda mask.
+web-5658,0,0,,0,1,0,0,0,5,batch1,True,Hong Kong Peak Tram vs. Norwegian Bergen Fløibanen Funicular,The Hong Kong Peak Tram.,The Fløibanen funicular.
+web-5805,0,0,,0,2,0,0,0,1,batch1,True,Tunisian Boutargue Waxed Mullet Roe vs. Japanese Karasumi Pressed Mullet Roe,Beeswax-coated Mediterranean mullet roe.,Karasumi.
+web-6114,0,0,,0,1,0,0,0,5,batch1,False,Algerian Chaoui Gasba Reed Flute vs. Peruvian Quena Cane Flute,Algerian gasba flute playing.,"A quena, an Andean flute."
