@@ -170,7 +170,7 @@ partition, account and QOS to `sbatch` (list yours with `sinfo -s` and
 
 `configs/models/` has one config per model (pinned revision, image settings and the load-time
 checks), and `configs/experiments/{pilot_full,full}_<model>.yaml` the same core grid as Qwen2.5.
-Each model runs as its own job on its own GPU (two for the 32B models on Kuma):
+Each model runs as its own job on its own GPU (two on Kuma for the 27B to 32B models):
 
 | model | weights (bf16) | GPUs | visual tokens per image | run_id tag |
 |---|---|---|---|---|
@@ -179,7 +179,7 @@ Each model runs as its own job on its own GPU (two for the 32B models on Kuma):
 | `qwen2_5_vl_32b` | 67 GB | one A100 80GB, or two Kuma L40S | at most 1024 | `vt1024` |
 | `internvl3_5_8b`, `internvl3_5_14b` | 17, 30 GB | Kuma L40S | 1280: 2x2 tiles of 448 px + thumbnail | `vt1280` |
 | `gemma3_4b`, `gemma3_12b` | 9, 24 GB | Kuma L40S | 256: one 896x896 image | `vt256` |
-| `gemma3_27b` | 55 GB | A100 80GB | 256 | `vt256` |
+| `gemma3_27b` | 55 GB | one A100 80GB, or two Kuma L40S | 256 | `vt256` |
 
 (`px1024` in the Qwen2.5-VL-3B/7B run ids means the same as `vt1024`.) The chat templates are
 used as the models ship them: only Qwen2.5-VL adds a system prompt ("You are a helpful
@@ -209,20 +209,55 @@ answer, so most models explain first and 16 new tokens cut many verdicts off. It
 with up to 512 tokens (`configs/experiments/tf_v0_512_<model>.yaml`, which set `gen_params:
 {max_new_tokens: 512}`; an experiment config may override only `max_new_tokens`, and the value
 is part of the cache key). Decoding is greedy, so the first 16 tokens equal the `full_*` run's.
-Analysis takes tf_v0 from these runs and every other prompt from `full_*`. Other splits than
+**tf_v0 is not used in the report**: its long answers have no fixed answer position, so the
+first-word parser can pick a word from the explanation, and the first-token log-probs do not
+hold the answer. The configs and runs stay as they were executed (the `full_*` runs of the 9
+models include tf_v0 at 16 tokens); the analysis leaves out every tf_v0 cell. Other splits than
 pilot and full take the full time column unless `--time` is given:
 
 ```bash
 bash scripts/slurm/queue_models.sh kuma --split tf_v0_512 --time 08:00:00 qwen2_5_vl_3b gemma3_12b
 ```
 
-**Models split over two GPUs.** A model config with `device_map: auto` (the three 32B Qwen
-configs) has its layers spread over every GPU the job can see, by `accelerate` (in the `hf`
-extra; rerun `setup_env.sh` after pulling this change). With one 80 GB GPU it all lands on that
-GPU. Loading fails if any layer would end up on the CPU or disk (too little GPU memory), and
-`runs.jsonl` records the GPUs and which layers went where (`modules_per_device`,
-`hf_device_map`). `check_env.sh` asks for one GPU: for a 32B model's smoke run, submit it with
-`--gres=gpu:2`.
+**Abstain controls.** `tf_v1_abstain` is tf_v1 with a third answer, Unsure (answer set
+`[T, F, U]`): it tests whether models accept statements in the blank and text_only controls
+because of a language prior or because only True/False is allowed. It also runs on tf with the
+real images, to tell selective abstention (Unsure only without evidence) from blanket hedging.
+`configs/experiments/abstain_<model>.yaml`: tf, blank and text_only with that prompt, 8 items
+per pair, 16 new tokens, run_id `abstain_<model>_<tag>` with the tag of the model's `full_*`
+run. The control tables report `reject_rate` (share of False) beside accept, U and X rates.
+The tf `score_discrimination` of this prompt uses logP(True) − logP(False) only and ignores
+Unsure. The parser does not strip an echo of "true, false, or unsure" (it would read as True),
+so check raw outputs first (`smoke_abstain.yaml`: 5 pairs, two models, `run_full.sh abstain
+smoke`). Create the run folders on `/scratch` and symlink them into `results/` before queueing
+(the shared `/work` group quota has killed jobs):
+
+```bash
+bash scripts/slurm/queue_models.sh kuma --split abstain --time 02:00:00 qwen2_5_vl_3b gemma3_12b
+```
+
+**Models split over two GPUs.** A model config with `device_map: auto` (`qwen2_5_vl_32b`,
+`qwen3_vl_32b`, `qwen3_vl_30b_a3b` and `gemma3_27b`) has its layers spread over every GPU the
+job can see, by `accelerate` (in the `hf` extra; rerun `setup_env.sh` after pulling this
+change). With one 80 GB GPU it all lands on that GPU. Loading fails if any layer would end up on
+the CPU or disk (too little GPU memory), and `runs.jsonl` records the GPUs and which layers went
+where (`modules_per_device`, `hf_device_map`). `check_env.sh` asks for one GPU: for these
+models' smoke runs, submit it with `--gres=gpu:2`.
+
+**Larger models (optional).** `qwen2_5_vl_32b`, `qwen3_vl_32b`, `qwen3_vl_30b_a3b` and
+`gemma3_27b` have the same grid as the other models (`full_<model>.yaml`: tf_v1 to tf_v3, blank,
+text_only, fc; `abstain_<model>.yaml`) but no tf_v0 (not used in the report), so no
+`tf_v0_512_<model>.yaml`.
+`tests/test_configs.py` checks that every model's configs follow this grid. On Kuma each job
+takes two L40S, and a user may hold four GPUs at once, so two such jobs run at a time. The smoke
+run of `check_env.sh` uses only the first model given, so check each model in its own job:
+
+```bash
+sbatch -p l40s scripts/slurm/download_models.sh qwen3_vl_32b qwen2_5_vl_32b qwen3_vl_30b_a3b gemma3_27b
+sbatch -p l40s --gres=gpu:2 scripts/slurm/check_env.sh qwen3_vl_32b      # one job per model
+bash scripts/slurm/queue_models.sh kuma --split full qwen3_vl_32b qwen2_5_vl_32b qwen3_vl_30b_a3b gemma3_27b
+bash scripts/slurm/queue_models.sh kuma --split abstain --time 03:00:00 qwen3_vl_32b qwen2_5_vl_32b qwen3_vl_30b_a3b gemma3_27b
+```
 
 Every model config states its image settings and checks them when it loads: the run stops if
 the processor's settings differ from `expect_image_processor`, or if grey probe images do not
