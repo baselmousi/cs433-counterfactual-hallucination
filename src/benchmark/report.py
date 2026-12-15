@@ -77,9 +77,10 @@ def load_run(run_dir: Path, answers_path: Path | None = None) -> pd.DataFrame:
     return plan.merge(res, on="cache_key", how="left")
 
 
-def _cell_metrics(g: pd.DataFrame, condition: str, n_boot: int, seed: int
-                  ) -> dict[str, tuple[Any, Any, Any]]:
-    """metric -> (value, ci_low, ci_high) for one complete cell."""
+def cell_metrics(g: pd.DataFrame, condition: str, n_boot: int, seed: int,
+                 scores: bool = True) -> dict[str, tuple[Any, Any, Any]]:
+    """metric -> (value, ci_low, ci_high) for one complete cell. scores=False skips
+    score_discrimination (and never reads the log-prob columns)."""
     if condition == "tf":
         per_pair, fn = m.patterns(g), m.pair_metrics
     elif condition in ("blank", "text_only"):
@@ -90,7 +91,7 @@ def _cell_metrics(g: pd.DataFrame, condition: str, n_boot: int, seed: int
     cis = m.bootstrap_cis(fn, per_pair, n=n_boot, seed=seed)
     out = {"n_pairs": (point["n"], None, None)}
     out |= {k: (point[k], *cis[k]) for k in cis}
-    if condition == "tf":
+    if condition == "tf" and scores:
         disc = m.pair_discriminated(g)
         if disc is None:
             out["score_discrimination"] = (None, None, None)
@@ -125,7 +126,7 @@ def summarize(run_dir: Path, subset: str = "all", n_boot: int = 1000, seed: int 
             continue
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            values = _cell_metrics(g, condition, n_boot, seed)
+            values = cell_metrics(g, condition, n_boot, seed)
         notes += [f"{model_id} {condition} {prompt_id}: {w.message}" for w in caught]
         rows += [base | {"status": "ok", "metric": k, "value": v, "ci_low": lo, "ci_high": hi}
                  for k, (v, lo, hi) in values.items()]

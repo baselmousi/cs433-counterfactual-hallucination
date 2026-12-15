@@ -25,6 +25,10 @@ hf = [
     "torchvision>=0.29.0",
     "transformers>=5.22.2",
 ]
+# Report figures only (scripts/make_figures.py); the benchmark does not need it.
+report = [
+    "matplotlib>=3.10",
+]
 
 [dependency-groups]
 dev = ["pytest", "ruff"]
