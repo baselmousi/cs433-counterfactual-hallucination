@@ -1,0 +1,7 @@
+prompt_id: tf_v1_abstain
+condition: tf          # tf-style prompt: used by the tf, blank and text_only conditions
+answer_set: [T, F, U]  # U = the model says it is unsure (abstains)
+template: |-
+  Is the following statement about the image true, false, or are you unsure?
+  Statement: "{statement}"
+  Answer with one word: True, False, or Unsure.

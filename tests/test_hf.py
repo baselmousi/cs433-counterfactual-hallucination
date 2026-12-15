@@ -148,7 +148,7 @@ def test_model_configs_device_map_values():
         cfg = yaml.safe_load(path.read_text())
         if "device_map" in cfg:
             assert hf.resolve_device_map("cuda", cfg["device_map"]), path.name
-    for name in ("qwen2_5_vl_32b", "qwen3_vl_32b", "qwen3_vl_30b_a3b"):
+    for name in ("qwen2_5_vl_32b", "qwen3_vl_32b", "qwen3_vl_30b_a3b", "gemma3_27b"):
         cfg = yaml.safe_load((MODELS_DIR / f"{name}.yaml").read_text())
         assert cfg.get("device_map") == "auto", name
 

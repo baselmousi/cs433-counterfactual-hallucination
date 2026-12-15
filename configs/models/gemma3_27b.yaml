@@ -1,4 +1,5 @@
-# Gemma 3 27B it (54.9 GB bf16): one A100 80GB.
+# Gemma 3 27B it (54.9 GB bf16): one 80 GB GPU (A100 / H100), or two L40S (46 GB each) with
+# device_map: auto.
 # Gated (Gemma terms): needs HF_TOKEN of an account that accepted the license. bf16 only
 # (Gemma 3 overflows in fp16). No default system prompt; no thinking mode.
 backend: hf
@@ -6,6 +7,7 @@ model_id: google/gemma-3-27b-it
 revision: 005ad3404e59d6023443cb575daa05336842228a   # pinned Hub commit
 dtype: bfloat16
 device: auto            # mps > cuda > cpu
+device_map: auto        # CUDA: split the layers over every visible GPU (one GPU if only one)
 supports_logprobs: true
 batch_size: 1
 processor_kwargs:       # passed to AutoProcessor.from_pretrained (transformers 5.22 keys)

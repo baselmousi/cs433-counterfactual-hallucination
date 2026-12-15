@@ -9,9 +9,10 @@
 
 Roles: image letter first, statement letter second. tf, blank and text_only use tf-style
 prompts with the statement stored in the pairs file (never rebuilt here); fc uses fc-style
-prompts with the two final descriptions as options. Templates carry no image placeholder:
-the backend puts the image before the text. A blank item records in meta["blank_like"] the
-image whose size the grey image must have (XA -> image A, XB -> image B).
+prompts with the two final descriptions as options. A tf-style prompt's answer set is [T, F],
+or [T, F, U] for an abstain prompt (the model may say it is unsure). Templates carry no image
+placeholder: the backend puts the image before the text. A blank item records in
+meta["blank_like"] the image whose size the grey image must have (XA -> image A, XB -> B).
 """
 
 from __future__ import annotations
@@ -30,7 +31,8 @@ BLANK = "<blank>"
 # condition -> the prompt kind it uses
 CONDITIONS = {"tf": "tf", "blank": "tf", "text_only": "tf", "fc": "fc"}
 _PLACEHOLDERS = {"tf": {"statement"}, "fc": {"option_a", "option_b"}}
-_ANSWER_SETS = {"tf": ("T", "F"), "fc": ("A", "B")}
+# allowed answer sets per prompt kind; ("T", "F", "U") = tf-style with an abstain option
+_ANSWER_SETS = {"tf": {("T", "F"), ("T", "F", "U")}, "fc": {("A", "B")}}
 _NEEDS_IMAGES = {"tf", "blank", "fc"}
 
 _TF_ROLES = [("AA", "A", "A", "T"), ("AB", "A", "B", "F"), ("BB", "B", "B", "T"),
@@ -84,8 +86,9 @@ def load_prompt(prompt_id: str, prompts_dir: Path = PROMPTS_DIR) -> Prompt:
         raise ValueError(f"{path}: prompt_id is {prompt.prompt_id!r}, expected {prompt_id!r}")
     if prompt.condition not in _PLACEHOLDERS:
         raise ValueError(f"{path}: condition must be one of {sorted(_PLACEHOLDERS)}")
-    if prompt.answer_set != _ANSWER_SETS[prompt.condition]:
-        raise ValueError(f"{path}: answer_set must be {list(_ANSWER_SETS[prompt.condition])}")
+    if prompt.answer_set not in _ANSWER_SETS[prompt.condition]:
+        allowed = " or ".join(str(list(a)) for a in sorted(_ANSWER_SETS[prompt.condition]))
+        raise ValueError(f"{path}: answer_set must be {allowed}")
     found = re.findall(r"\{(\w+)\}", prompt.template)
     expected = _PLACEHOLDERS[prompt.condition]
     if set(found) != expected or len(found) != len(expected):

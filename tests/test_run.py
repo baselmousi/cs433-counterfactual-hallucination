@@ -1,12 +1,14 @@
 """End-to-end tests for the runner and the report, with mock backends on synthetic data."""
 
+import hashlib
 import json
 
 import pytest
 
 from benchmark import report, run
 from benchmark.backends import get_backend
-from benchmark.items import BLANK, Item
+from benchmark.dataset import load_pairs
+from benchmark.items import BLANK, Item, build_items, load_prompt
 
 RESULT_FIELDS = ["run_id", "cache_key", "item_id", "model_id", "backend", "gen_params",
                  "raw_output", "parsed", "logprob_true", "logprob_false", "latency_s",
@@ -156,6 +158,29 @@ def test_blank_cache_key_uses_reference_image(data_root):
     assert k1 != k2
 
 
+# Cache keys of the prompts already run on the cluster must not change, so their results stay
+# cached. sha256 over the newline-joined keys of tf, blank and text_only on data/final/pairs.jsonl
+# for a fixed model config, computed on the code before abstain prompts were allowed (7cc640d).
+GOLDEN_KEYS = {
+    "tf_v0": "4e145f413b65121fc0aca5b7a4dcb43a426f033e52c61c283ae384cc020a7730",
+    "tf_v1": "ecab4abbe65dc6605b32b9249a8acd00ed55e188035acea6486973dd5fc8ba16",
+}
+
+
+@pytest.mark.parametrize("prompt_id", sorted(GOLDEN_KEYS))
+def test_existing_prompt_cache_keys_unchanged(prompt_id):
+    pairs = load_pairs(run.ROOT / "data/final/pairs.jsonl")
+    if not all((run.ROOT / p[f"image_{s}"]).exists() for p in pairs for s in "AB"):
+        pytest.skip("needs the dataset images in data/images/")
+    items = [it for c in ("tf", "blank", "text_only")
+             for it in build_items(pairs, c, load_prompt(prompt_id))]
+    model = {"model_id": "golden/model", "backend": "hf", "revision": "0" * 40}
+    gen = {"max_new_tokens": 16, "do_sample": False}
+    cache = {}
+    keys = [run.cache_key(model, it, gen, hash_cache=cache) for it in items]
+    assert hashlib.sha256("\n".join(keys).encode()).hexdigest() == GOLDEN_KEYS[prompt_id]
+
+
 def test_missing_image_fails_before_any_call(data_root, make_experiment):
     (data_root / "data/images/p-2_B.jpg").unlink()
     with pytest.raises(FileNotFoundError, match="p-2_B"):
@@ -204,6 +229,11 @@ def test_report_metrics_match_m1_predictions(data_root, make_experiment):
 
     assert value(t, "mock/always_true", "blank", "accept_rate").value == 1
     assert value(t, "mock/gold", "blank", "accept_rate").value == 0
+    assert value(t, "mock/always_true", "blank", "reject_rate").value == 0
+    assert value(t, "mock/always_false", "blank", "reject_rate").value == 1
+    assert value(t, "mock/gold", "blank", "reject_rate").value == 1
+    gold_rej = value(t, "mock/gold", "blank", "reject_rate")
+    assert (gold_rej.ci_low, gold_rej.ci_high) == (1, 1)
 
     assert value(t, "mock/gold", "fc", "pair_accuracy").value == 1
     assert value(t, "mock/always_true", "fc", "item_accuracy").value == 0.5
@@ -313,3 +343,31 @@ def test_experiment_gen_params_default_is_no_override(data_root, make_experiment
 def test_experiment_gen_params_bad(data_root, make_experiment, bad):
     with pytest.raises(ValueError, match="gen_params"):
         go(_with(make_experiment(["mock_gold"]), gen_params=bad), data_root)
+
+
+# --- abstain prompt ([T, F, U]) end to end ----------------------------------------------------
+
+
+def test_abstain_prompt_end_to_end(data_root, make_experiment):
+    conditions = {c: ["tf_v1_abstain"] for c in ("tf", "blank", "text_only")}
+    summary = go(make_experiment(["mock_random", "mock_gold"], conditions=conditions), data_root)
+    # 3 pairs x (4 tf + 2 blank + 2 text_only) = 24 items per model
+    assert {c["items"] for c in summary["counts"].values()} == {24}
+    results = read_jsonl(data_root / "results/test_run/results.jsonl")
+    unsure = [r for r in results if r["raw_output"] == "Cannot tell"]  # mock_random's U
+    assert unsure and all(r["parsed"] == "U" for r in unsure)
+    assert {r["parsed"] for r in results} <= {"T", "F", "U"}
+
+    t = report.summarize(data_root / "results/test_run", n_boot=50)
+    assert set(t.status) == {"ok"}
+    assert set(t.prompt_id) == {"tf_v1_abstain"}
+    for model in ("mock/random", "mock/gold"):
+        for cond in ("blank", "text_only"):
+            rates = [value(t, model, cond, k).value
+                     for k in ("accept_rate", "reject_rate", "u_rate", "x_rate")]
+            assert sum(rates) == pytest.approx(1)
+    assert value(t, "mock/gold", "text_only", "reject_rate").value == 1
+    assert value(t, "mock/gold", "tf", "accuracy").value == 1
+    random_u = sum(value(t, "mock/random", c, "u_rate").value
+                   for c in ("tf", "blank", "text_only"))
+    assert random_u > 0

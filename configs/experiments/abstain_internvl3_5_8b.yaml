@@ -1,0 +1,14 @@
+# Abstain controls: tf_v1 with a third answer, Unsure (answer set T/F/U), on the blank-image and
+# text-only controls (no evidence: gold F, and U counts as not accepted) and on tf with the real
+# images (to tell selective abstention from blanket hedging). 8 items per pair. 16 new tokens,
+# like tf_v1.
+# run_id tag vt1280: same image settings as the model config and full_internvl3_5_8b.
+# Submitted by scripts/slurm/run_full.sh internvl3_5_8b abstain (or queue_models.sh --split abstain).
+run_id: abstain_internvl3_5_8b_vt1280
+dataset: data/final/pairs.jsonl
+subset: all
+models: [internvl3_5_8b]
+conditions:
+  tf: [tf_v1_abstain]
+  blank: [tf_v1_abstain]
+  text_only: [tf_v1_abstain]

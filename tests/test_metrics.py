@@ -281,13 +281,27 @@ def test_control_metrics():
     r = m.control_metrics(m.control_pairs(df))
     assert r["n"] == 4
     assert r["accept_rate"] == 3 / 8
+    assert r["reject_rate"] == 3 / 8
     assert r["u_rate"] == 1 / 8
     assert r["x_rate"] == 1 / 8
+    assert r["accept_rate"] + r["reject_rate"] + r["u_rate"] + r["x_rate"] == 1
+
+
+def test_control_reject_rate_counts_only_f():
+    df = control_df({"p0": ("F", "F"), "p1": ("U", "U"), "p2": ("F", "X")}, roles=("NA", "NB"))
+    pairs = m.control_pairs(df)
+    assert pairs.loc["p0", "n_F"] == 2 and pairs.loc["p1", "n_F"] == 0
+    r = m.control_metrics(pairs)
+    assert r["reject_rate"] == 3 / 6
+    assert r["u_rate"] == 2 / 6
+    assert r["accept_rate"] == 0
 
 
 def test_control_text_only_roles():
     df = control_df({"p0": ("T", "F")}, roles=("NA", "NB"))
-    assert m.control_metrics(m.control_pairs(df))["accept_rate"] == 0.5
+    r = m.control_metrics(m.control_pairs(df))
+    assert r["accept_rate"] == 0.5
+    assert r["reject_rate"] == 0.5
 
 
 def test_control_missing_role_raises():

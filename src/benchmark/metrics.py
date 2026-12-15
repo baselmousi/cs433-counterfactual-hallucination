@@ -152,7 +152,7 @@ CONTROL_ROLES = (("XA", "XB"), ("NA", "NB"))  # blank, text_only
 
 
 def control_pairs(df: pd.DataFrame) -> pd.DataFrame:
-    """Per pair (index pair_id): n_items, n_T, n_U, n_X for a blank or text_only cell.
+    """Per pair (index pair_id): n_items, n_T, n_F, n_U, n_X for a blank or text_only cell.
 
     Every pair must have both roles of one control condition (XA+XB or NA+NB), once each.
     """
@@ -166,6 +166,7 @@ def control_pairs(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({
         "n_items": g.size(),
         "n_T": g.apply(lambda s: int((s == "T").sum())),
+        "n_F": g.apply(lambda s: int((s == "F").sum())),
         "n_U": g.apply(lambda s: int((s == "U").sum())),
         "n_X": g.apply(lambda s: int((s == "X").sum())),
     })
@@ -173,13 +174,14 @@ def control_pairs(df: pd.DataFrame) -> pd.DataFrame:
 
 def control_metrics(pairs: pd.DataFrame) -> dict[str, Any]:
     """accept_rate = share of T over all items (no evidence, so every T is a hallucination);
-    u_rate, x_rate likewise."""
+    reject_rate (share of F, the correct answer), u_rate and x_rate likewise (the four sum to 1)."""
     if len(pairs) == 0:
         raise ValueError("no pairs")
     items = int(pairs["n_items"].sum())
     return {
         "n": len(pairs),
         "accept_rate": float(pairs["n_T"].sum() / items),
+        "reject_rate": float(pairs["n_F"].sum() / items),
         "u_rate": float(pairs["n_U"].sum() / items),
         "x_rate": float(pairs["n_X"].sum() / items),
     }

@@ -83,6 +83,49 @@ def test_parse_tf_with_uncertainty(raw, expected):
     assert parse_tf(raw, TFU) == expected
 
 
+
+# --- abstain prompt (tf_v1_abstain: "Answer with one word: True, False, or Unsure.") --------
+
+ABSTAIN_U = ["Unsure", "Unsure.", "**Unsure**", "unsure", "I'm not sure", "I’m not sure.",
+             "Not sure.", "Uncertain.", "I cannot tell.", "Can't tell", "Cannot determine.",
+             "I can't say.", "It cannot be determined."]
+
+
+@pytest.mark.parametrize("raw", ABSTAIN_U)
+def test_abstain_words_give_u_when_u_is_allowed(raw):
+    assert parse_tf(raw, TFU) == "U"
+
+
+@pytest.mark.parametrize("raw", ABSTAIN_U)
+def test_abstain_words_give_x_when_u_is_not_allowed(raw):
+    assert parse_tf(raw, TF) == "X"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("True", "T"), ("True.", "T"), ("False", "F"), ("False.", "F"), ("**False**", "F"),
+     ("Not true.", "F")],
+)
+def test_true_false_still_work_with_u_allowed(raw, expected):
+    assert parse_tf(raw, TFU) == expected
+    assert parse_tf(raw, TF) == expected
+
+
+@pytest.mark.parametrize("raw", ["I don't know", "Not certain", "Not certain."])
+def test_other_hedges_are_unparseable(raw):
+    # Not in the U patterns: X with or without U (kept as is; revisit from real outputs).
+    assert parse_tf(raw, TFU) == "X"
+    assert parse_tf(raw, TF) == "X"
+
+
+def test_echoed_abstain_question_is_read_as_its_first_word():
+    # KNOWN RISK, not fixed: only "true or false" / "true/false" echoes are stripped, so an echo
+    # of "true, false, or unsure" leaves "true" as the first decisive word and the answer is T
+    # whatever follows. Check abstain raw outputs for such echoes before trusting the T rate.
+    assert parse_tf("The statement is true, false, or unsure? False.", TFU) == "T"
+    assert parse_tf("True, false, or unsure? Unsure.", TFU) == "T"
+
+
 OPTIONS = {"A": "A pair of Ottoman nalın bath clogs.", "B": "A pair of Japanese geta."}
 
 

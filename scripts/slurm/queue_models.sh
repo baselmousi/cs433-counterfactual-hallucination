@@ -57,7 +57,7 @@ internvl3_5_8b     kuma,qcri  6    48G  01:00:00 04:00:00
 internvl3_5_14b    kuma,qcri  8    64G  01:30:00 06:00:00
 gemma3_4b          kuma,qcri  4    32G  00:45:00 03:00:00
 gemma3_12b         kuma,qcri  6    48G  01:00:00 04:00:00
-gemma3_27b         qcri       8    80G  02:00:00 08:00:00
+gemma3_27b         kuma:2,qcri 8    80G  02:00:00 08:00:00
 "
 
 usage() { sed -n '2,18p' "$0"; exit 2; }

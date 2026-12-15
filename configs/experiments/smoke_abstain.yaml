@@ -1,0 +1,13 @@
+# Kuma smoke test of the abstain prompt before the abstain_* runs: 5 pairs, two models. Checks
+# that the raw outputs parse (pass = 0 X) and that no model echoes "true, false, or unsure" (the
+# parser would read such an echo as T). Not a result.
+# Submitted by scripts/slurm/run_full.sh abstain smoke (the config is smoke_<model>.yaml).
+run_id: smoke_abstain
+dataset: data/final/pairs.jsonl
+subset: all
+max_pairs: 5
+models: [qwen2_5_vl_3b, gemma3_12b]
+conditions:
+  tf: [tf_v1_abstain]
+  blank: [tf_v1_abstain]
+  text_only: [tf_v1_abstain]
