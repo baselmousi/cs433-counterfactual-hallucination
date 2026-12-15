@@ -1,5 +1,12 @@
 # cs433-counterfactual-hallucination
-CS-433 Project 2 at EPFL: Benchmarking and interpreting hallucinations in vision-language models using cultural counterfactuals, in collaboration with QCRI.
+CS-433 Project 2 at EPFL, in collaboration with QCRI: a behavioural benchmark of counterfactual
+hallucination in vision-language models, using cultural counterfactual image pairs.
+
+Each of the 421 pairs has two images of the same kind of thing from two cultures and one
+validated description per image. A model is asked whether each description fits each image;
+it should accept the matching description and reject the swapped one. The report evaluates
+13 open-weight models (Qwen2.5-VL, Qwen3-VL, InternVL3.5 and Gemma 3, 2B to 32B) from their
+answers only (no access to internals, no API models).
 
 ## Setup
 

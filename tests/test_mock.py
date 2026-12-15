@@ -75,6 +75,7 @@ def test_unknown_mode_raises():
         mock("sometimes")
 
 
-def test_unknown_backend_raises():
-    with pytest.raises(ValueError, match="backend"):
-        get_backend({"backend": "nope", "model_id": "x"})
+@pytest.mark.parametrize("name", ["nope", "vllm", "openai", "gemini", "anthropic"])
+def test_unknown_backend_raises(name):
+    with pytest.raises(ValueError, match="unknown backend"):
+        get_backend({"backend": name, "model_id": "x"})

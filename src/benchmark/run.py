@@ -3,7 +3,7 @@
 An experiment config (configs/experiments/<name>.yaml) names a dataset, a subset, model configs
 and condition -> prompt ids. Everything lands in results/<run_id>/:
 
-    results.jsonl  one Result per call, append-only (schema in CLAUDE.md)
+    results.jsonl  one Result per call, append-only (schema in README.md)
     plan.jsonl     the grid of the latest invocation: model_id, cache_key, item fields, gold,
                    in_unanimous_set (the report reads this, so it needs no data files)
     runs.jsonl     one line per invocation: resolved config, library versions, model revisions,
