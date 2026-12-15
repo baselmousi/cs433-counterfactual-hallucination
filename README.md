@@ -17,6 +17,9 @@ uv sync
 uv run pytest -q
 ```
 
+Every text file is read and written as UTF-8 with `\n` line endings. On Windows, if a test
+still fails on encoding, set `PYTHONUTF8=1` (the test suite was run on macOS and Linux only).
+
 ## Getting the images
 
 The pair metadata (`data/final/pairs.jsonl`) is in this repository; the images are not.
@@ -53,7 +56,10 @@ EOF
 
 The images were collected from the web for research use; they remain the property of their
 owners (`source_url_A` / `source_url_B` in `pairs.jsonl` give the origin of each Batch 1 image).
-Do not redistribute them.
+Do not redistribute them. The image zip and the results archive are shared for reproducing this
+project only; the results archive holds model outputs and metrics, no images.
+`report/figures/example_pair.pdf` shows pair web-328 (photos: Melissa Doroquez (A) and
+stu_spivack (B), Flickr, CC BY-SA 2.0).
 
 ## Data layout
 
@@ -92,6 +98,154 @@ Main fields of a `pairs.jsonl` record (every field exists for side `_A` and side
 `uv run --extra build python scripts/build_dataset.py`; this needs `data/raw/`, which is not
 distributed.
 
+## The report: runs, archive and how to reproduce it
+
+### Models and runs
+
+The report uses 13 models, each with two runs (listed in `configs/report_runs.yaml`,
+the source of truth for every script below):
+
+| model | `full_*` run (tf_v1–v3, blank, text_only, fc) | `abstain_*` run (tf_v1_abstain) |
+|---|---|---|
+| Qwen2.5-VL 3B | `full_qwen2_5_vl_3b_px1024` | `abstain_qwen2_5_vl_3b_px1024` |
+| Qwen2.5-VL 7B | `full_qwen2_5_vl_7b_px1024` | `abstain_qwen2_5_vl_7b_px1024` |
+| Qwen2.5-VL 32B | `full_qwen2_5_vl_32b_vt1024` | `abstain_qwen2_5_vl_32b_vt1024` |
+| Qwen3-VL 2B | `full_qwen3_vl_2b_vt1024` | `abstain_qwen3_vl_2b_vt1024` |
+| Qwen3-VL 4B | `full_qwen3_vl_4b_vt1024` | `abstain_qwen3_vl_4b_vt1024` |
+| Qwen3-VL 8B | `full_qwen3_vl_8b_vt1024` | `abstain_qwen3_vl_8b_vt1024` |
+| Qwen3-VL 32B | `full_qwen3_vl_32b_vt1024` | `abstain_qwen3_vl_32b_vt1024` |
+| Qwen3-VL 30B-A3B | `full_qwen3_vl_30b_a3b_vt1024` | `abstain_qwen3_vl_30b_a3b_vt1024` |
+| InternVL3.5 8B | `full_internvl3_5_8b_vt1280` | `abstain_internvl3_5_8b_vt1280` |
+| InternVL3.5 14B | `full_internvl3_5_14b_vt1280` | `abstain_internvl3_5_14b_vt1280` |
+| Gemma 3 4B | `full_gemma3_4b_vt256` | `abstain_gemma3_4b_vt256` |
+| Gemma 3 12B | `full_gemma3_12b_vt256` | `abstain_gemma3_12b_vt256` |
+| Gemma 3 27B | `full_gemma3_27b_vt256` | `abstain_gemma3_27b_vt256` |
+
+Every reported number uses all 421 pairs; the unanimous subset appears only in
+`report/tables/*_unanimous.csv`. Not used in the report: the tf_v0 cells inside the 9 smaller
+`full_*` runs, the `tf_v0_512_*` runs and the two `pilot_full_*` runs (all in the archive under
+`runs_not_in_report/`), and score-based discrimination (log-prob) metrics, which `make_report.py`
+still computes but no report table reads.
+
+### Results archive
+
+The raw runs are not in git. They are in one zip, with derived answers and checksums:
+
+LINK_PENDING_B1
+
+It unzips to `cs433_results_final/`:
+
+| path | content |
+|---|---|
+| `runs/<run_id>/` | the 26 report runs as produced on the cluster: `plan.jsonl`, `results.jsonl`, `runs.jsonl`, and the `metrics_*.csv` written then (never modified) |
+| `runs_not_in_report/` | the `tf_v0_512_*` and `pilot_full_*` runs (see `NOT_USED_IN_REPORT.txt`) |
+| `derived/<run_id>/answers.jsonl` | the answers used by the report (`scripts/reparse.py`) |
+| `derived/<run_id>/metrics_{all,unanimous}.csv` | per-run metrics from the derived answers (`make_report.py --derived`) |
+| `derived/changes.csv` | every answer that differs from the stored `parsed` |
+| `pre_SHA256SUMS` | sha256 of every raw `plan/results/runs.jsonl`, taken before any script ran |
+| `SHA256SUMS` | sha256 of every file in the archive (except itself) |
+| `CHECK_LARGE_MODELS_2026-12-14.md` | the completeness check of the four largest models' runs |
+
+### How answers are scored
+
+- A model's answer is the first decisive word of its output (`src/benchmark/parse.py`):
+  True/False (and Unsure where offered), or A/B in forced choice; anything else is X
+  (unparseable) and counts as not accepted.
+- **Raw outputs are never changed.** `scripts/reparse.py` re-parses every stored output with
+  the current parser into `derived/<run_id>/answers.jsonl` and logs each difference in
+  `derived/changes.csv` (copied to `report/tables/derived_changes.csv`); any difference no
+  rule explains makes it exit 1. There are exactly 3: forced-choice answers that refuse both
+  options ("Neither A nor B …", Qwen3-VL 8B on web-3215, Gemma 3 27B on web-1178 and web-1206)
+  were stored as A and are now X (rule `fc_refusal_prefix`).
+- **Controls** (grey image, no image): the tables report shares of True (T), Unsure (U), False (F)
+  and unparseable (X) answers, never an accuracy. With Unsure available, the desired answer is
+  Unsure and True is the hallucination; in the binary prompt Unsure is not an option, so only the
+  share of True is reported. (The code's gold label for controls is False; the tables do not use it.)
+
+### Reproduce the report
+
+No GPU is needed: everything below starts from the archived model outputs. In an empty folder
+(Linux: `sha256sum -c` instead of `shasum -a 256 -c`):
+
+```bash
+git clone --branch submission-v1 https://github.com/baselmousi/cs433-counterfactual-hallucination.git repro && cd repro
+uv sync --frozen --extra report                       # uv.lock unchanged afterwards
+```
+
+1. Get the images (section above) and check them: `0 missing or changed images`.
+2. Get the results archive (link above) and unzip it next to the repo:
+
+   ```bash
+   unzip cs433_results_submission-v1.zip -d ..
+   (cd ../cs433_results_final && shasum -a 256 -c SHA256SUMS | grep -vc ': OK$')   # prints 0
+   ```
+
+3. Tests and a no-model run:
+
+   ```bash
+   uv run pytest -q
+   uv run python scripts/run_experiment.py configs/experiments/smoke_mock.yaml
+   uv run python scripts/make_report.py results/smoke_mock
+   ```
+
+4. Re-parse the raw outputs into a separate folder and compare with the archive:
+
+   ```bash
+   uv run python scripts/reparse.py --results-root ../cs433_results_final --out ../reparse_check --report-tables ../reparse_check/tables
+   diff ../reparse_check/derived/changes.csv ../cs433_results_final/derived/changes.csv
+   diff -r -x '*.csv' ../reparse_check/derived ../cs433_results_final/derived
+   ```
+
+5. Optional: recompute the per-run metrics from the derived answers (overwrites
+   `derived/<run_id>/metrics_*.csv` in the unzipped copy), then check
+   that they differ from the metrics stored with the runs only in the relabelled cells:
+
+   ```bash
+   for run in $(grep -oE '(full|abstain)_[a-z0-9_]+' configs/report_runs.yaml); do
+     for subset in all unanimous; do
+       uv run python scripts/make_report.py ../cs433_results_final/runs/$run --subset $subset --derived ../cs433_results_final > /dev/null
+     done
+   done
+   uv run python scripts/check_derived_metrics.py --results-root ../cs433_results_final
+   ```
+
+6. Every table (`report/tables/*.tex`, `*.csv`, `*_unanimous.csv`); each cell is cross-checked
+   against `derived/<run_id>/metrics_*.csv` and the script exits 1 on any difference:
+
+   ```bash
+   uv run python scripts/make_tables.py --results-root ../cs433_results_final --out ../tables_check
+   diff -r ../tables_check/tables report/tables                                      # empty
+   ```
+
+7. The figures (`formats.pdf` from the tables, `example_pair.pdf` from `pairs.jsonl` and the
+   images). They are byte-identical on the machine that made the committed ones; elsewhere fonts
+   may differ, but their input CSVs are identical (step 6):
+
+   ```bash
+   uv run --extra report python scripts/make_figures.py --tables report/tables --out ../figs_check
+   ```
+
+`data/raw/` (the annotation exports) is not distributed: `pairs.jsonl` is the released dataset,
+and only `scripts/build_dataset.py` / `build_pilot_pairs.py` need the raw files.
+
+### Provenance of the runs
+
+- **Where:** EPFL SCITAS Kuma, NVIDIA L40S (one per job; two for the 27B–32B models), Python
+  3.11.18, torch 2.14.0+cu126 and torchvision 0.29.0+cu126 (installed by `setup_env.sh` with
+  `TORCH_CUDA_INDEX=cu126`, which also brought numpy 2.4.6), transformers 5.22.2, as recorded in
+  every `runs.jsonl` (`versions`). bf16, greedy decoding, 16 new tokens.
+- **Code version:** the runs record commit `76a50fc` (the first Qwen2.5-VL 3B/7B invocations) or
+  `c006722`, both with `dirty: true` and no diff: the cluster got the working tree by `rsync`.
+  What was run is pinned by the outputs themselves: `plan.jsonl` recomputed from the committed
+  code and configs gives the same cache keys for every run (they cover model revision, rendered
+  prompt, image hashes and generation parameters), and re-parsing every stored output gives the
+  stored answer except the 3 logged relabels.
+- **Qwen3-VL 2B** hit a disk quota on its first job: `runs.jsonl` counts 3,227 new calls but
+  3,226 were kept; the resumed job ran the rest. The final file is complete (10,104 items, no
+  duplicates, no errors).
+- **Qwen2.5-VL 3B/7B:** the first invocation of each `full_*` run predates the recording of
+  the effective generation config in `runs.jsonl`; the code then was already greedy.
+
 ## Running experiments
 
 An experiment config (`configs/experiments/*.yaml`) names the dataset, the model configs
@@ -104,6 +258,28 @@ Everything a run produces goes to `results/<run_id>/` (not in git):
 | `plan.jsonl` | the item grid of the latest invocation (with gold answers and the unanimous flag) |
 | `runs.jsonl` | one line per invocation: resolved config, library versions, git commit, GPU, image processor settings in effect, the chat-templated prompt of one item per condition |
 | `metrics_all.csv`, `metrics_unanimous.csv` | written by `make_report.py` |
+
+Record schemas:
+
+- `results.jsonl`: `run_id, cache_key, item_id, model_id, backend, gen_params, raw_output,
+  parsed, logprob_true, logprob_false, latency_s, n_input_tokens, n_visual_tokens, timestamp,
+  error`. `parsed` is T/F/U/X or A/B/X, null when `error` is set; `logprob_*` are the log-probs
+  of True / False at the first generated position (summed over the spellings "True" / " True",
+  "False" / " False"; null when not available; not used in the report); the token counts
+  are null for backends that do not report them (mock). A retried item gets a new line; the
+  first non-error line of a `cache_key` is the one used.
+- `plan.jsonl`: `model_id, cache_key, item_id, condition, prompt_id, pair_id, role, order,
+  gold, in_unanimous_set`. `item_id = condition|prompt_id|pair_id|role` (`|order=AB` or `BA`
+  in forced choice). Roles: tf `AA, AB, BB, BA` (image letter, then statement letter; gold
+  T F T F); blank `XA, XB` and text_only `NA, NB` (gold F); fc `A, B` (the image) × order.
+- `runs.jsonl`: `run_id, status, started_at, finished_at, config` (resolved), `versions`
+  (python, package, numpy, pandas, pyyaml, and per model the backend's torch, torchvision,
+  transformers, GPU, image processor settings, generation config, chat-templated prompt of the
+  first item per condition), `git` (commit, dirty), `counts` (items, cached, new, errors).
+- `metrics_<subset>.csv`: `model_id, condition, prompt_id, subset, status, metric, value,
+  ci_low, ci_high` (95% percentile bootstrap over pairs, 1000 resamples, seed 0).
+- Derived (`scripts/reparse.py`): `answers.jsonl` has `cache_key, item_id, model_id, parsed,
+  error` in plan order; `changes.csv` has `run, item_id, condition, old, new, rule`.
 
 ```bash
 uv run python scripts/run_experiment.py configs/experiments/smoke_mock.yaml      # no model
@@ -131,10 +307,10 @@ full resolution (up to ~16k visual tokens per pilot image).
 Qwen2.5-VL-3B takes about 1-2 s per call, so the full core grid (20 items per pair) on all
 pairs takes a few hours; try `--max-pairs` first.
 
-## Running on a Slurm cluster
+## Running on a Slurm cluster (what we used)
 
-The scripts in `scripts/slurm/` were used on a cluster with A100 GPUs and work on any Slurm
-cluster: they set only `--gres=gpu:1`, CPUs, memory and time, and you pass the cluster's
+The scripts in `scripts/slurm/` are what produced every run in the report (on EPFL SCITAS Kuma,
+L40S GPUs; the first pilot runs used a QCRI A100 cluster). They work on any Slurm cluster: they set only `--gres=gpu:1`, CPUs, memory and time, and you pass the cluster's
 partition, account and QOS to `sbatch` (list yours with `sinfo -s` and
 `sacctmgr show assoc user=$USER`). Submit everything from the repo root.
 
@@ -150,7 +326,8 @@ partition, account and QOS to `sbatch` (list yours with `sinfo -s` and
    `uv.lock` pins the PyPI torch, which needs a recent NVIDIA driver. If `nvidia-smi` on a GPU
    node shows a "CUDA Version" older than that torch's build (on the A100 cluster it was 12.8),
    set `TORCH_CUDA_INDEX`: `setup_env.sh` then replaces torch and torchvision with that
-   PyTorch index's build (torch 2.11.0 / torchvision 0.26.0 by default). Every job script sets
+   PyTorch index's build (with `cu128` on the A100 cluster that was torch 2.11.0 / torchvision
+   0.26.0; the report runs on Kuma used `cu126`: torch 2.14.0+cu126, torchvision 0.29.0+cu126). Every job script sets
    `UV_NO_SYNC=1`, so `uv run` never puts the locked torch back; rerun `setup_env.sh` after
    pulling a change to `uv.lock`.
 3. Set up and check (logs in `logs/<job>-<id>.out`):
@@ -232,9 +409,9 @@ because of a language prior or because only True/False is allowed. It also runs 
 real images, to tell selective abstention (Unsure only without evidence) from blanket hedging.
 `configs/experiments/abstain_<model>.yaml`: tf, blank and text_only with that prompt, 8 items
 per pair, 16 new tokens, run_id `abstain_<model>_<tag>` with the tag of the model's `full_*`
-run. The control tables report `reject_rate` (share of False) beside accept, U and X rates.
-The tf `score_discrimination` of this prompt uses logP(True) − logP(False) only and ignores
-Unsure. The parser does not strip an echo of "true, false, or unsure" (it would read as True),
+run. `make_report.py` gives `reject_rate` (share of False) beside the accept, U and X rates
+of the controls, and a tf `score_discrimination` that uses logP(True) − logP(False) only and
+ignores Unsure; the report tables use neither (they show T / U / F / X shares). The parser does not strip an echo of "true, false, or unsure" (it would read as True),
 so check raw outputs first (`smoke_abstain.yaml`: 5 pairs, two models, `run_full.sh abstain
 smoke`). Create the run folders on `/scratch` and symlink them into `results/` before queueing
 (the shared `/work` group quota has killed jobs):
@@ -251,7 +428,7 @@ the CPU or disk (too little GPU memory), and `runs.jsonl` records the GPUs and w
 where (`modules_per_device`, `hf_device_map`). `check_env.sh` asks for one GPU: for these
 models' smoke runs, submit it with `--gres=gpu:2`.
 
-**Larger models (optional).** `qwen2_5_vl_32b`, `qwen3_vl_32b`, `qwen3_vl_30b_a3b` and
+**Larger models (in the report).** `qwen2_5_vl_32b`, `qwen3_vl_32b`, `qwen3_vl_30b_a3b` and
 `gemma3_27b` have the same grid as the other models (`full_<model>.yaml`: tf_v1 to tf_v3, blank,
 text_only, fc; `abstain_<model>.yaml`) but no tf_v0 (not used in the report), so no
 `tf_v0_512_<model>.yaml`.
