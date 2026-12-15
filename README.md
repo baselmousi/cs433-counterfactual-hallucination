@@ -131,7 +131,16 @@ still computes but no report table reads.
 
 The raw runs are not in git. They are in one zip, with derived answers and checksums:
 
-LINK_PENDING_B1
+**[cs433_results_submission-v1.zip](https://drive.google.com/file/d/1VFqNIg2sE2t1v3ynKLHifP3LVVkp9ooY/view?usp=sharing)**
+(~34 MB; sha256 `65df8a418ccdfc9aeb3470dc808651ee9b431e59a7db94e343db5d22473fb0c2`)
+
+```bash
+uvx gdown "https://drive.google.com/uc?id=1VFqNIg2sE2t1v3ynKLHifP3LVVkp9ooY" -O cs433_results_submission-v1.zip
+shasum -a 256 cs433_results_submission-v1.zip    # Linux: sha256sum
+```
+
+Drive first shows a "can't scan this file for viruses" page for zips; confirm the download
+(gdown does this itself).
 
 It unzips to `cs433_results_final/`:
 
