@@ -208,6 +208,7 @@ def test_batch1_rationale_valid_needs_two_yes(b1root):
 def test_batch1_image_fields(b1root):
     (rec,) = ds.batch1_records([sheet_row_b1()], tasks(), root=b1root)
     assert rec["image_A"] == "data/images/web-1_A.jpg"
+    assert "\\" not in rec["image_A"] + rec["image_B"]  # POSIX paths on every OS
     assert rec["image_source_A"] == rec["image_source_B"] == "labelstudio"
     # the hash of our own file (the display copy), not the task's original image
     assert rec["image_sha256_A"] == hashlib.sha256(IMG_A).hexdigest()

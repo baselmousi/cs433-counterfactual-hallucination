@@ -51,7 +51,7 @@ def load_model_config(name: str) -> dict[str, Any]:
     path = MODELS_DIR / f"{name}.yaml"
     if not path.exists():
         raise FileNotFoundError(f"no model config {path}")
-    cfg = yaml.safe_load(path.read_text())
+    cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
     for key in ("backend", "model_id"):
         if key not in cfg:
             raise ValueError(f"{path}: missing {key!r}")
@@ -68,7 +68,7 @@ def resolve_config(path: Path, max_pairs: int | None = None) -> dict[str, Any]:
     config's optional ``gen_params`` (only max_new_tokens) override each model's own.
     """
     path = Path(path)
-    raw = yaml.safe_load(path.read_text())
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     if max_pairs is None:
         max_pairs = raw.get("max_pairs")
     if max_pairs is not None and (not isinstance(max_pairs, int) or max_pairs < 1):
@@ -198,7 +198,7 @@ def _git() -> dict[str, Any]:
 def _done_keys(path: Path) -> set[str]:
     done = set()
     if path.exists():
-        with path.open() as f:
+        with path.open(encoding="utf-8") as f:
             for line in f:
                 rec = json.loads(line)
                 if rec["error"] is None:
@@ -207,7 +207,7 @@ def _done_keys(path: Path) -> set[str]:
 
 
 def _append_jsonl(path: Path, rec: dict) -> None:
-    with path.open("a") as f:
+    with path.open("a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
@@ -262,7 +262,7 @@ def run_experiment(
 
     run_dir = Path(results_root) / cfg["run_id"]
     run_dir.mkdir(parents=True, exist_ok=True)
-    with (run_dir / "plan.jsonl").open("w") as f:
+    with (run_dir / "plan.jsonl").open("w", encoding="utf-8", newline="\n") as f:
         for name, m in cfg["models"].items():
             for it, key in plan[name]:
                 f.write(json.dumps({
@@ -295,7 +295,7 @@ def run_experiment(
                 if len(outs) != len(batch):
                     raise RuntimeError(f"{m['model_id']}: {len(outs)} outputs for "
                                        f"{len(batch)} items")
-                with results_path.open("a") as f:
+                with results_path.open("a", encoding="utf-8", newline="\n") as f:
                     for (it, key), out in zip(batch, outs, strict=True):
                         rec = _record(cfg["run_id"], key, it, m, m["gen_params"], out)
                         f.write(json.dumps(rec, ensure_ascii=False) + "\n")

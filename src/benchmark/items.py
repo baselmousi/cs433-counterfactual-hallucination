@@ -75,7 +75,7 @@ def load_prompt(prompt_id: str, prompts_dir: Path = PROMPTS_DIR) -> Prompt:
     path = prompts_dir / f"{prompt_id}.yaml"
     if not path.exists():
         raise FileNotFoundError(f"no prompt file {path}")
-    cfg = yaml.safe_load(path.read_text())
+    cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
     prompt = Prompt(
         prompt_id=cfg["prompt_id"],
         condition=cfg["condition"],

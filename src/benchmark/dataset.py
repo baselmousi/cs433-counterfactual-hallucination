@@ -86,7 +86,7 @@ def image_path(pair_id: str, side: str) -> Path:
 
 def load_pairs(path: Path, unanimous_only: bool = False) -> list[Record]:
     """Read a pairs file (pairs.jsonl / pairs_pilot.jsonl); optionally keep the unanimous set."""
-    with Path(path).open() as f:
+    with Path(path).open(encoding="utf-8") as f:
         pairs = [json.loads(line) for line in f if line.strip()]
     if unanimous_only:
         pairs = [p for p in pairs if p["in_unanimous_set"]]
@@ -95,7 +95,7 @@ def load_pairs(path: Path, unanimous_only: bool = False) -> list[Record]:
 
 def write_jsonl(records: list[Record], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w") as f:
+    with path.open("w", encoding="utf-8", newline="\n") as f:
         for rec in records:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
@@ -161,10 +161,10 @@ def _common(r: Row) -> Record:
 
 def load_pilot(root: Path = ROOT) -> tuple[dict[str, dict], dict[str, dict[str, dict]]]:
     """(pair_id -> pilot pair, pair_id -> annotator -> answers)."""
-    with (root / PILOT_PAIRS).open() as f:
+    with (root / PILOT_PAIRS).open(encoding="utf-8") as f:
         pairs = {p["pair_id"]: p for p in map(json.loads, f)}
     votes: dict[str, dict[str, dict]] = defaultdict(dict)
-    with (root / PILOT_ANN).open() as f:
+    with (root / PILOT_ANN).open(encoding="utf-8") as f:
         for a in map(json.loads, f):
             votes[a["pair_id"]][a["annotator"]] = a["answers"]
     return pairs, votes
@@ -198,7 +198,7 @@ def pilot_records(
                 f"rationale_{s}": [x["text"] for x in rats],
                 f"rationale_boxes_{s}": [x["box_0_1000"] for x in rats],
                 f"rationale_valid_{s}": n_yes >= 2,
-                f"image_{s}": str(img),
+                f"image_{s}": img.as_posix(),
                 f"image_sha256_{s}": sha256_file(root / img),
                 f"source_url_{s}": None,
                 f"image_source_{s}": "pilot_original",
@@ -219,14 +219,14 @@ def load_batch1_tasks(root: Path = ROOT) -> dict[str, dict[str, dict]]:
         files = sorted((root / BATCH1_DIR).glob(f"{a}_*.json"))
         if len(files) != 1:
             raise ValueError(f"expected one Label Studio export for {a}, found {files}")
-        with files[0].open() as f:
+        with files[0].open(encoding="utf-8") as f:
             tasks[a] = {t["data"]["pair_id"]: t for t in json.load(f)}
     return tasks
 
 
 def load_batch1_index(root: Path = ROOT) -> dict[str, dict]:
     """filename -> row of data/raw/batch1_plain_images/index.csv (where each copy came from)."""
-    with (root / BATCH1_IMAGES / "index.csv").open(newline="") as f:
+    with (root / BATCH1_IMAGES / "index.csv").open(encoding="utf-8", newline="") as f:
         return {row["filename"]: row for row in csv.DictReader(f)}
 
 
@@ -334,7 +334,7 @@ def batch1_records(
                 f"rationale_{s}": list(data[f"rationale_{s}"]),
                 f"rationale_boxes_{s}": [list(b) for b in data[f"rationale_boxes_{s}"]],
                 f"rationale_valid_{s}": n_yes >= 2,
-                f"image_{s}": str(img),
+                f"image_{s}": img.as_posix(),
                 f"image_sha256_{s}": sha256_file(root / img),
                 f"source_url_{s}": data[f"source_url_{s}"],
                 f"image_source_{s}": "labelstudio",
