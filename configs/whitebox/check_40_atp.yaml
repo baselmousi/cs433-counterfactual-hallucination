@@ -7,7 +7,7 @@ dataset: data/final/pairs.jsonl
 prompt_id: tf_v1
 selection:
   mode: all
-  n_examples: {pilot: 20, batch1: 20}   # only pilot pairs have the annotators' boxes
+  n_examples: {pilot: 20, batch1: 20}
   step2_run: auto:full             # adds the Step 2 categories if that run exists
 analysis:
   modes: [contrastive, single_image]   # other image <- matching image; each image <- grey image

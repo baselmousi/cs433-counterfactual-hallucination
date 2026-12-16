@@ -52,7 +52,7 @@ def plot_all(table: pd.DataFrame, out: Path, pairs: list[dict], data_root: Path)
     return [*paths, story.plot_answers(table, out / "1_answers.png"),
             story.plot_true_rates(table, out / "2_what_makes_them_say_true.png"),
             story.plot_fooled(table, out / "3_one_image_two_descriptions.png"),
-            story.plot_human(table, out / "4_models_vs_people.png"),
+            story.plot_human(table, out / "4_models_vs_rationales.png"),
             story.plot_trust(table, out / "5_can_we_trust_the_heatmaps.png"),
             *([story.plot_contrastive(table, out / "6_contrastive.png")]
               if (table["metric"] == "contrastive_top").any() else [])]

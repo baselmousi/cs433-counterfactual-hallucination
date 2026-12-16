@@ -116,7 +116,7 @@ Only when the two images give the same token grid: Gemma 3 421 pairs (images alw
 | "True" with no image / grey image | section 1 |
 | heatmaps | the region scores (2, or 3a) |
 | same evidence for both cultures? | one image, two maps: under its own statement (as matching image of one example) and under the other culture's (as other image of the other example) |
-| where people look | the map of the matching image vs the annotators' boxes of that image; control: the same map vs the boxes of the other pairs' images |
+| features that identify the culture | the map of the matching image vs the rationale boxes of that image (proposed by a language model, rationales checked by the annotators); control: the same map vs the boxes of the other pairs' images |
 | do the heatmaps predict? | the random groups of the checks: their measured margin change vs the sum of their regions' scores |
 | ignore blank areas? | share of the map's score on the grey bars of Batch 1 images, divided by the bars' share of the image |
 

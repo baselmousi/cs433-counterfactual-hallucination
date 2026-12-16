@@ -1,9 +1,9 @@
-"""What the heatmaps say about a run: images passing for both cultures, agreement with people,
-reliability, the contrastive experiment.
+"""What the heatmaps say about a run: images passing for both cultures, agreement with
+the rationale boxes, reliability, the contrastive experiment.
 
     both_table        is the evidence for the two cultures the same when an image passes for
                       both (the model accepts it with both descriptions)?
-    human_agreement   is the evidence where the annotators marked it? With a control
+    human_agreement   is the evidence inside the rationale boxes? With a control
     prediction        do the heatmaps predict effects they were not built from?
     run_metrics       all of the above and the answers, one row per metric
 
@@ -26,7 +26,9 @@ from interpretability.summary import _column, estimate
 
 CONTRASTIVE_FRAC = 0.1  # the size of the group of regions reported for the contrastive mode
 
-# --- the annotators' boxes ---------------------------------------------------------------------
+# --- the rationale boxes ----------------------------------------------------------------------
+# Proposed by a language model together with the rationales; the annotators judged the
+# rationales, they did not draw the boxes. (The human_* metric names predate this note.)
 
 
 @lru_cache(maxsize=4096)
@@ -47,7 +49,7 @@ def _frame(path: Path) -> tuple[float, float, float, float] | None:
 
 
 def boxes(pair: dict, side: str, root: Path) -> list[list[float]] | None:
-    """The annotators' rationale boxes of an image, in 0-1000 coordinates of the image file the
+    """The rationale boxes of an image, in 0-1000 coordinates of the image file the
     models see. pairs.jsonl gives them for the original image: for Batch 1 they are moved into
     the display copy's frame. None when there are none or the frame is unclear."""
     raw = pair.get(f"rationale_boxes_{side}")
@@ -156,7 +158,7 @@ def both_difference(t: pd.DataFrame, n_boot: int = 1000, seed: int = 0) -> dict[
 
 
 def human_agreement(maps: pd.DataFrame, pairs: dict[str, dict], root: Path) -> pd.DataFrame:
-    """For each matching image: the share of its evidence for "True" inside the annotators'
+    """For each matching image: the share of its evidence for "True" inside the rationale
     boxes, minus the share of the picture they cover (percentage points; 0 = chance).
 
     own       its own boxes

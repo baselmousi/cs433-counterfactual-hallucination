@@ -144,6 +144,10 @@ def plot_true_rates(table: pd.DataFrame, path: Path) -> Path:
     return viz._save(fig, path)
 
 
+SIMILARITY_LABEL = ("correlation between the two evidence maps\n"
+                    "(−1 = opposite, 0 = unrelated, 1 = identical)")
+
+
 def plot_fooled(table: pd.DataFrame, path: Path) -> Path:
     models = by_score(table)
     methods = [m for m in METHOD_NAMES if ((table["method"] == m) & (
@@ -160,7 +164,7 @@ def plot_fooled(table: pd.DataFrame, path: Path) -> Path:
         _models_axis(ax, models)
         _clean(ax)
         ax.axvline(0, color=SOFT, lw=1)
-        ax.set_xlabel("similarity of the evidence  (0 = unrelated, 1 = identical)",
+        ax.set_xlabel(SIMILARITY_LABEL,
                       fontsize=11.5)
     _titles(fig, "An image that passes for both cultures gets similar evidence for both",
             "One image, tested with both descriptions: does the model rely on the same parts?")
@@ -189,14 +193,14 @@ def plot_human(table: pd.DataFrame, path: Path) -> Path:
         ax.set_title(METHOD_NAMES[method], fontsize=13, color=INK)
         _models_axis(ax, models)
         _clean(ax)
-        ax.set_xlabel("evidence in the areas people marked, above chance  [% points]",
+        ax.set_xlabel("evidence inside the boxes, above chance  [% points]",
                       fontsize=11.5)
-    _titles(fig, "Do the models look where people look?",
-            "Annotators marked the parts of each image that show its culture")
+    _titles(fig, "Do the models rely on the features that identify the culture?",
+            "Boxes: where a language model located each feature; annotators checked the features")
     _bottom_legend(fig, [
         Line2D([], [], marker="o", ls="none", ms=10, color=RIGHT, label="Model"),
         Line2D([], [], marker="o", ls="none", ms=10, mfc="white", mec=DARK, mew=1.8,
-               label="Same model, areas from other images"),
+               label="Same model, boxes from other images"),
         Line2D([], [], ls="--", color=DARK, label="Always pointing at the centre")], 3)
     return viz._save(fig, path)
 
@@ -328,11 +332,11 @@ def plot_run(metrics: pd.DataFrame, name: str, n: int, path: Path) -> Path:
           "Image accepted with\nboth descriptions"],
          [RIGHT, FOOLED],
          "{:.2f}", "One image, two descriptions: same evidence?",
-         "similarity of the evidence  (0 = unrelated, 1 = identical)")
+         SIMILARITY_LABEL)
     bars(axes[1][1], ["human_own", "human_control"],
-         ["This image's\nmarked areas", "Another image's\nmarked areas"], [RIGHT, GREY],
-         "{:+.1f}", "Does it look where people look?",
-         "evidence in the areas people marked, above chance  [% points]")
+         ["This image's\nboxes", "Boxes from\nother images"], [RIGHT, GREY],
+         "{:+.1f}", "Does it rely on the culture's features?",
+         "evidence inside the boxes, above chance  [% points]")
     _titles(fig, run_title(name), f"{n} descriptions tested")
     return viz._save(fig, path)
 
@@ -397,6 +401,6 @@ def plot_example(path: Path, root: Path, info: dict[str, Any], pair: dict, maps:
                Patch(fc="none", ec=FOOLED, lw=3, label="Model is wrong")]
     if any_box:
         handles.append(Patch(fc="none", ec="lime", ls="--", lw=2,
-                             label="Marked by people as showing the culture"))
+                             label="Feature that identifies the culture"))
     _bottom_legend(fig, handles, 3)
     return viz._save(fig, path)

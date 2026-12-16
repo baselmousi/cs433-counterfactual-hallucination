@@ -723,5 +723,5 @@ def plot_summary(out: Path, df: pd.DataFrame, table: pd.DataFrame, title: str) -
     else:
         _no_data(ax)
     ax.set_ylabel("score in rationale boxes, above chance  [% points]")
-    ax.set_title("Agreement with human evidence")
+    ax.set_title("Agreement with the rationale boxes")
     return _save(fig, out / "summary.png")

@@ -82,14 +82,14 @@ drop is the region's support for "True". Nothing is estimated. Config: `method: 
   whole image (must give the blurred image's margin, flag `full_ablation_mismatch`).
 * Checks in summary.csv: `*_padding`, score density on blank grey bars (1 = like the picture, 0 =
   none; low is necessary, not sufficient: blurring a blank area barely changes it);
-  `*_box_excess`, score inside the annotators' boxes above chance.
+  `*_box_excess`, score inside the rationale boxes above chance.
 
 ### Why not Attribution Patching on visual tokens
 
 That was the first method (`method: gradient`, `level: tokens`; still available:
 `check_40_atp.yaml`, `sample_200_atp.yaml`, same examples as the configs without `_atp`). On all 842
 examples of Qwen2.5-VL-7B it ran correctly, but its maps did not show where the evidence is: blank
-padding scored about 1.1 times as much as the picture, the annotators' boxes were at chance.
+padding scored about 1.1 times as much as the picture, the rationale boxes were at chance.
 Reason, checked on SmolVLM: the vision encoder stores information about the whole picture in
 tokens of blank areas, so a token's position is not where its content comes from. Averaging
 gradients made the scores add up (completeness 1.0 instead of -2.7 to 4.4) but left padding at
@@ -169,7 +169,7 @@ uv run --extra hf --extra whitebox python scripts/compare_whitebox.py full
 ```
 
 **Check the method first** on 40 examples, and look at `*_padding` and `*_box_excess` in
-`summary.csv`; then 200 examples per model (all 47 pilot pairs, which have the annotators' boxes,
+`summary.csv`; then 200 examples per model (all 47 pilot pairs
 and 53 Batch 1 pairs), split over 4 GPUs:
 
 ```bash
@@ -193,8 +193,7 @@ so far (no GPU, no model) with
 `uv run --frozen --extra hf python scripts/run_whitebox.py --summary results/whitebox/<run_id>`.
 
 Results: `results/whitebox/{manual_v2,step2_v2,all_pairs_v2,check40,sample200}_<model>/`. Resubmitting continues a run (`--resume`).
-`gemma3_12b_manual.yaml` / `gemma3_12b_step2.yaml` remain for Gemma alone (pilot pairs, which
-have rationale boxes).
+`gemma3_12b_manual.yaml` / `gemma3_12b_step2.yaml` remain for Gemma alone (pilot pairs).
 
 Without Slurm: `uv run --extra hf --extra whitebox --env-file .env python scripts/run_whitebox.py <config> [--model NAME] [--max-examples N] [--resume] [--device cuda]`.
 
@@ -276,7 +275,7 @@ Flags: `low_separation`, `corrupted_favoured` (delta_m < 0), `full_patch_mismatc
 | `comparison_<set>/1_answers.png` | can the models tell the two cultures apart? |
 | `comparison_<set>/2_what_makes_them_say_true.png` | how often they answer True to each kind of image |
 | `comparison_<set>/3_one_image_two_descriptions.png` | correlation of an image's heatmaps under its own and the other culture's statement, for images the model accepts with both statements and for images it accepts only with their own |
-| `comparison_<set>/4_models_vs_people.png` | evidence inside the annotators' boxes, above chance; controls: the boxes of other images, and a heatmap that points at the centre |
+| `comparison_<set>/4_models_vs_rationales.png` | evidence inside the rationale boxes, above chance; controls: the boxes of other images, and a heatmap that points at the centre |
 | `comparison_<set>/5_can_we_trust_the_heatmaps.png` | do the heatmaps predict the measured effect of random groups of regions, within an image? do they ignore blank areas? |
 | `comparison_<set>/6_contrastive.png` | Attribution Patching runs: the other image with the 10% of regions ranked first (or 10% at random) taken from the matching image: median share of the margin gap recovered |
 
@@ -289,7 +288,7 @@ answer twice.
 
 Shared conventions: margins in nats of `m = log-odds(True vs False)` (m > 0: answers True); token
 maps always use red = pushes towards True, blue = towards False, symmetric scale in nats, shared
-by the maps of a figure; black outlined cells = 5 top-ranked tokens; dashed boxes = annotated
+by the maps of a figure; black outlined cells = 5 top-ranked tokens; dashed boxes =
 rationale boxes (`rationale_boxes_*` in `pairs.jsonl`, 0–1000 coordinates of the original image,
 moved into Batch 1's framed copies and scaled onto the squashed image).
 
@@ -299,7 +298,7 @@ moved into Batch 1's framed copies and scaled onto the squashed image).
 | `examples/<id>/technical/contrastive_validation.png` | predicted vs measured effect of each intervention; strongest tokens; concentration of the scores (dashed: uniform) |
 | `examples/<id>/technical/single_image_map.png` | per image: rationale boxes; map of the support for "True" (red: this region pushes towards True, blue: towards False); margins; margin after removing the top vs random regions |
 | `examples/<id>/technical/single_image_validation.png` | the same validation panels, one row per image |
-| `figures/technical/summary.png` | **the whole dataset on one page**: answers on the two images; margin by image shown; margin gap; score wasted on blank padding; patching and greying-out curves, top-scoring vs random regions; predicted vs measured effects; agreement with the annotators' boxes |
+| `figures/technical/summary.png` | **the whole dataset on one page**: answers on the two images; margin by image shown; margin gap; score wasted on blank padding; patching and greying-out curves, top-scoring vs random regions; predicted vs measured effects; agreement with the rationale boxes |
 | `figures/technical/baseline_margins.png` | m_clean vs m_corr by Step 2 category; margin ladder per example (no image, grey, matching, other) |
 | `figures/technical/atp_vs_patching.png` | all contrastive interventions, predicted vs measured; recovery [%] by intervention type |
 | `figures/technical/recovery_vs_k.png` | does the ranking beat chance? recovery (contrastive) and image effect removed (single image) vs k, top vs random, per example and median |

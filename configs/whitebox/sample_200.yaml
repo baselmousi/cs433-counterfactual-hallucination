@@ -1,5 +1,5 @@
-# The analysis of ANY Step 2 model on 200 examples: all 47 pilot pairs (they have the annotators'
-# boxes) and 53 Batch 1 pairs, with both statements of each pair.
+# The analysis of ANY Step 2 model on 200 examples: all 47 pilot pairs and 53
+# Batch 1 pairs, with both statements of each pair.
 #   bash scripts/slurm/queue_whitebox.sh kuma configs/whitebox/sample_200.yaml qwen2_5_vl_7b
 # Look at summary.csv: *_padding well below 1, and *_box_excess above 0.
 run_id: sample200_{model}
@@ -7,7 +7,7 @@ dataset: data/final/pairs.jsonl
 prompt_id: tf_v1
 selection:
   mode: all
-  n_examples: {pilot: 94, batch1: 106}   # only pilot pairs have the annotators' boxes
+  n_examples: {pilot: 94, batch1: 106}
   step2_run: auto:full             # adds the Step 2 categories if that run exists
 analysis:
   modes: [single_image]            # each image on its own, with each of the pair's statements
