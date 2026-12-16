@@ -54,12 +54,10 @@ print(f"{len(bad)} missing or changed images", bad[:5])
 EOF
 ```
 
-The images were collected from the web for research use; they remain the property of their
-owners (`source_url_A` / `source_url_B` in `pairs.jsonl` give the origin of each Batch 1 image).
-Do not redistribute them. The image zip and the results archive are shared for reproducing this
-project only; the results archive holds model outputs and metrics, no images.
-`report/figures/example_pair.pdf` shows pair web-328 (photos: Melissa Doroquez (A) and
-stu_spivack (B), Flickr, CC BY-SA 2.0).
+The images were provided by the host lab (QCRI) and are used as received; they remain the
+property of their owners (`source_url_A` / `source_url_B` in `pairs.jsonl` give the origin of each
+Batch 1 image). Do not redistribute them. The image zip is shared for reproducing this project
+only; the results archive holds model outputs and metrics, no images.
 
 ## Data layout
 
