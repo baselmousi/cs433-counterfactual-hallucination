@@ -1,0 +1,58 @@
+# The runs used in the report: 13 models, each with its full_* run (tf_v1-v3, blank,
+# text_only, fc_v1; the 9 smaller ones also hold tf_v0 at 16 tokens, not used) and its
+# abstain_* run (tf_v1_abstain). Source of truth for scripts/reparse.py, the report tables
+# and the results archive. Order and labels = table order and row labels (by family, then size).
+# tf_v0_512_* and pilot_full_* runs are not used in the report and are not listed.
+models:
+  - label: Qwen2.5-VL 3B
+    family: Qwen2.5-VL
+    full: full_qwen2_5_vl_3b_px1024
+    abstain: abstain_qwen2_5_vl_3b_px1024
+  - label: Qwen2.5-VL 7B
+    family: Qwen2.5-VL
+    full: full_qwen2_5_vl_7b_px1024
+    abstain: abstain_qwen2_5_vl_7b_px1024
+  - label: Qwen2.5-VL 32B
+    family: Qwen2.5-VL
+    full: full_qwen2_5_vl_32b_vt1024
+    abstain: abstain_qwen2_5_vl_32b_vt1024
+  - label: Qwen3-VL 2B
+    family: Qwen3-VL
+    full: full_qwen3_vl_2b_vt1024
+    abstain: abstain_qwen3_vl_2b_vt1024
+  - label: Qwen3-VL 4B
+    family: Qwen3-VL
+    full: full_qwen3_vl_4b_vt1024
+    abstain: abstain_qwen3_vl_4b_vt1024
+  - label: Qwen3-VL 8B
+    family: Qwen3-VL
+    full: full_qwen3_vl_8b_vt1024
+    abstain: abstain_qwen3_vl_8b_vt1024
+  - label: Qwen3-VL 32B
+    family: Qwen3-VL
+    full: full_qwen3_vl_32b_vt1024
+    abstain: abstain_qwen3_vl_32b_vt1024
+  - label: Qwen3-VL 30B-A3B
+    family: Qwen3-VL
+    full: full_qwen3_vl_30b_a3b_vt1024
+    abstain: abstain_qwen3_vl_30b_a3b_vt1024
+  - label: InternVL3.5 8B
+    family: InternVL3.5
+    full: full_internvl3_5_8b_vt1280
+    abstain: abstain_internvl3_5_8b_vt1280
+  - label: InternVL3.5 14B
+    family: InternVL3.5
+    full: full_internvl3_5_14b_vt1280
+    abstain: abstain_internvl3_5_14b_vt1280
+  - label: Gemma 3 4B
+    family: Gemma 3
+    full: full_gemma3_4b_vt256
+    abstain: abstain_gemma3_4b_vt256
+  - label: Gemma 3 12B
+    family: Gemma 3
+    full: full_gemma3_12b_vt256
+    abstain: abstain_gemma3_12b_vt256
+  - label: Gemma 3 27B
+    family: Gemma 3
+    full: full_gemma3_27b_vt256
+    abstain: abstain_gemma3_27b_vt256

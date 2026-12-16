@@ -1,6 +1,7 @@
 """Model backends; only this subpackage imports model libraries.
 
 get_backend imports a backend's module only when it is used, so the mock never loads torch.
+Two backends exist: mock (tests) and hf (transformers, Mac MPS and server GPU).
 """
 
 from __future__ import annotations
@@ -8,8 +9,6 @@ from __future__ import annotations
 from typing import Any
 
 from benchmark.backends.base import Backend
-
-_PLANNED = {"vllm", "openai", "gemini", "anthropic"}
 
 
 def get_backend(cfg: dict[str, Any]) -> Backend:
@@ -23,6 +22,4 @@ def get_backend(cfg: dict[str, Any]) -> Backend:
         from benchmark.backends.hf import HFBackend
 
         return HFBackend(cfg)
-    if name in _PLANNED:
-        raise NotImplementedError(f"backend {name!r} is not implemented yet")
     raise ValueError(f"unknown backend {name!r}")

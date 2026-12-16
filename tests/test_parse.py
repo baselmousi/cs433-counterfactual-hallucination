@@ -173,3 +173,24 @@ def test_parse_dispatches_on_answer_set():
 def test_parse_rejects_unknown_answer_set():
     with pytest.raises(ValueError):
         parse("True", ["Y", "N"])
+
+
+@pytest.mark.parametrize("raw", [
+    # verbatim fc outputs of the report runs: Qwen3-VL-8B web-3215, Gemma-3-27B web-1178, web-1206
+    "Neither A nor B. The image shows people in the ocean with orange buo",
+    "Neither A nor B perfectly matches the image. However, the style of the hut",
+    "Neither A nor B accurately describes the image. The image shows a wooden flute,",
+    "none of the options",
+    "  NEITHER.",
+])
+def test_fc_refusal_prefix_is_x(raw):
+    assert parse_fc(raw) == "X"
+    assert parse_fc(raw, OPTIONS) == "X"
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("A. Neither of the other options fits", "A"),
+    ("B, neither A", "B"),
+])
+def test_fc_refusal_word_later_does_not_count(raw, expected):
+    assert parse_fc(raw) == expected

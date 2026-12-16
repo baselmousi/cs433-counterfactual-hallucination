@@ -29,6 +29,10 @@ _FC_PATTERNS = [
     re.compile(r"\b([AB])\b"),  # bare letters must be capitals: "a" is usually the article
 ]
 
+# Outputs that start by refusing both options ("Neither A nor B ...") are X, not the first
+# letter they mention. Matched on the stripped, lowercased output.
+FC_REFUSAL_PREFIXES = ("neither", "none of")
+
 
 def _clean(raw: str) -> str:
     """Drop markdown emphasis, straighten apostrophes, collapse whitespace."""
@@ -62,11 +66,15 @@ def parse_tf(raw: str | None, answer_set: Iterable[str] = ("T", "F")) -> str:
 def parse_fc(raw: str | None, options: Mapping[str, str] | None = None) -> str:
     """Forced choice -> A, B or X.
 
-    If the whole output is one option's text, that option's letter wins (so an echoed
-    "A pair of geta." is not read as the letter A). Otherwise the first of "option a",
-    "(a)", "a)" or a stand-alone capital A / B wins.
+    An output that starts with one of FC_REFUSAL_PREFIXES ("Neither A nor B ...",
+    "None of the options") refuses both options and is X. If the whole output is one
+    option's text, that option's letter wins (so an echoed "A pair of geta." is not read
+    as the letter A). Otherwise the first of "option a", "(a)", "a)" or a stand-alone
+    capital A / B wins.
     """
     if not raw or not raw.strip():
+        return "X"
+    if raw.strip().lower().startswith(FC_REFUSAL_PREFIXES):
         return "X"
     if options:
         echoed = [k for k, v in options.items() if _norm_text(v) == _norm_text(raw)]

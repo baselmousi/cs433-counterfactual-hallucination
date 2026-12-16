@@ -1,0 +1,4 @@
+run,item_id,condition,old,new,rule
+full_qwen3_vl_8b_vt1024,fc|fc_v1|web-3215|B|order=AB,fc,A,X,fc_refusal_prefix
+full_gemma3_27b_vt256,fc|fc_v1|web-1178|B|order=AB,fc,A,X,fc_refusal_prefix
+full_gemma3_27b_vt256,fc|fc_v1|web-1206|B|order=BA,fc,A,X,fc_refusal_prefix
