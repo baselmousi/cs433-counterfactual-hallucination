@@ -232,8 +232,47 @@ uv sync --frozen --extra report                       # uv.lock unchanged afterw
    uv run --extra report python scripts/make_figures.py --tables report/tables --out ../figs_check
    ```
 
+8. Appendix C, why the answers fail (section below): its two tables and its figure (pgfplots
+   code with the values written in). The 10,000 permutations of `difficulty_tests.py` take a few
+   minutes:
+
+   ```bash
+   for s in decomposition_analysis difficulty_tests similarity_analysis; do
+     uv run python scripts/$s.py --results-root ../cs433_results_final --out ../why_check
+   done
+   for f in tables/why_answers_fail.tex tables/pair_difficulty.tex figures/similarity_quartiles.tex; do
+     diff ../why_check/$f report/$f                                                 # empty
+   done
+   ```
+
 `data/raw/` (the annotation exports) is not distributed: `pairs.jsonl` is the released dataset,
 and only `scripts/build_dataset.py` / `build_pilot_pairs.py` need the raw files.
+
+### Why the answers fail (Appendix C)
+
+The Discussion explains the wrong acceptances with the `full_*` run of each model (prompt
+tf_v1, forced choice fc_v1), averaged over the 13 models, with 95% intervals from a bootstrap
+over pairs. The scripts read the answers of `derived/<run_id>/answers.jsonl`, like the tables,
+and the model's confidence s = log P(True) − log P(False) at the first answer token from the
+log-probs in `runs/<run_id>/results.jsonl`: Appendix C is the only part of the report that uses
+log-probs. Shared code: `src/benchmark/difficulty.py`.
+
+| script | computes | writes |
+|---|---|---|
+| `decomposition_analysis.py` | how often the photo moves s the right way; pairs with four right answers, with the answers, with one threshold on s per model (5-fold cross-validation over pairs) and with one threshold per pair (an upper bound); forced choice right on a photo after its swapped statement was accepted or rejected (the CSV also has the no-image and grey-image scores, answer changes across tf_v1–v3, and unanimous vs split-vote pairs) | `report/tables/why_answers_fail*` |
+| `difficulty_tests.py` | Spearman correlations between how hard a pair is (DINOv2 similarity of its two photos; number of rationales; a text, script or logo cue; smallest box) and the swapped statements accepted on photos the model identifies in forced choice, or not; bootstrap intervals and permutation p-values that move the two photos of a pair together; Bonferroni correction for the table's 8 tests | `report/tables/pair_difficulty.*` |
+| `similarity_analysis.py` | the same acceptances by quartile of DINOv2 similarity | `report/tables/similarity_quartiles.csv`, `report/figures/similarity_quartiles.tex` |
+| `pair_similarity.py` | the similarity itself: `facebook/dinov2-base` at a pinned revision, cosine of the CLS embeddings, after removing the grey frame of the Batch 1 display copies; needs the images and `--extra hf` | `data/final/pair_similarity.{csv,json}` (in git) |
+| `rationale_analysis.py` | exploratory, not in the report: the same outcomes by number of cues, text cue and cue size, per model family | `results/rationales/` |
+
+```bash
+uv run --extra hf python scripts/pair_similarity.py    # only to recompute data/final/pair_similarity.csv
+```
+
+Limits: the rationales were written by a language model that knew the labels and checked by our
+annotators, so they show what makes a photo identifiable, not what the evaluated models look at.
+DINOv2 is not the image encoder of the evaluated models, and it compares whole photos, not the
+decisive cue.
 
 ### Provenance of the runs
 

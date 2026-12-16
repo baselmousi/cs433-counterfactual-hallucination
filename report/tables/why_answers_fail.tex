@@ -1,0 +1,39 @@
+% Written by scripts/decomposition_analysis.py (do not edit by hand).
+\begin{table}[h]
+  \centering
+  \caption{Per model, prompt v1. Moved: share of statements whose confidence is higher on their
+  own photo. All four right: share of pairs with four right answers, with the model's answers,
+  with one threshold per model (cross-validated) and with a threshold per pair (upper bound). FC
+  right: share of photos solved in forced choice after their swapped statement was accepted or
+  rejected. Last row: mean of the models, with 95\% bootstrap CIs over pairs.}
+  \label{tab:why}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    & & \multicolumn{3}{c}{All four right} & \multicolumn{2}{c}{FC right after} \\
+    \cmidrule(lr){3-5}\cmidrule(l){6-7}
+    Model & Moved & answers & one $t$ & $t$ per pair & accept & reject \\
+    \midrule
+    Qwen2.5-VL 3B & .88 & .32 & .37 & .63 & .49 & .95 \\
+    Qwen2.5-VL 7B & .91 & .34 & .44 & .71 & .66 & .98 \\
+    Qwen2.5-VL 32B & .90 & .31 & .43 & .71 & .66 & .98 \\
+    \midrule
+    Qwen3-VL 2B & .89 & .27 & .43 & .63 & .34 & .84 \\
+    Qwen3-VL 4B & .91 & .44 & .43 & .70 & .46 & .94 \\
+    Qwen3-VL 8B & .90 & .40 & .39 & .67 & .61 & .95 \\
+    Qwen3-VL 32B & .92 & .38 & .48 & .70 & .69 & .99 \\
+    Qwen3-VL 30B-A3B & .93 & .44 & .50 & .76 & .67 & .98 \\
+    \midrule
+    InternVL3.5 8B & .79 & .07 & .20 & .43 & .61 & .91 \\
+    InternVL3.5 14B & .79 & .10 & .19 & .44 & .58 & .94 \\
+    \midrule
+    Gemma 3 4B & .87 & .23 & .34 & .58 & .46 & .92 \\
+    Gemma 3 12B & .91 & .47 & .46 & .71 & .53 & .95 \\
+    Gemma 3 27B & .93 & .42 & .52 & .77 & .61 & .98 \\
+    \midrule
+    Mean of 13 models & \ci{.89}{.87}{.90} & \ci{.32}{.29}{.35} & \ci{.40}{.37}{.43} & \ci{.65}{.62}{.68} & \ci{.57}{.54}{.60} & \ci{.95}{.94}{.96} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
