@@ -106,7 +106,6 @@ def test_tex_main_coverage_cell(root):
     tex = tables.tex_main(t[("main_tf_v1", "all")])
     row = next(line for line in tex.splitlines() if line.strip().startswith("Model 1 &"))
     assert row.split("&")[1].strip() == "1.00"
-    assert "Chance (uniform) & .25 & .75 & .06 & .50 & .50" in tex
     assert "\\midrule\n    Model 2" in tex  # families are separated
 
 
@@ -122,14 +121,13 @@ def test_cli_outputs_and_determinism(root, tmp_path):
         assert (out1 / "tables" / name).read_bytes() == (out2 / "tables" / name).read_bytes()
     for name in files:
         text = (out1 / "tables" / name).read_text(encoding="utf-8")
-        for bad in ("discrimin", "tf_v0", "tf\\_v0", "preliminary", "†", "logprob"):
+        for bad in ("discrimin", "tf_v0", "tf\\_v0", "preliminary", "†", "logprob", "chance"):
             assert bad not in text.lower(), (name, bad)
         if name.startswith("controls"):
             for bad in ("reject", "correct", "accuracy"):
                 assert bad not in text.lower(), (name, bad)
-    caption = (out1 / "tables/controls.tex").read_text(encoding="utf-8")
-    assert ("With Unsure available, the desired answer on blank and text-only inputs is "
-            "Unsure; True is the hallucination.") in caption
+        if name.endswith(".tex"):
+            assert "\\caption" not in text, name  # captions are written in the report
 
 
 def test_cli_fails_when_derived_metrics_differ(root, tmp_path):

@@ -64,11 +64,6 @@ OUTCOMES = ("wrong_blind", "wrong_seen")
 TABLE_HEAD = r"""% Written by scripts/difficulty_tests.py (do not edit by hand).
 \begin{table}[h]
   \centering
-  \caption{Spearman correlation between how hard a pair is and the share of swapped statements
-  accepted on photos the model does not identify in forced choice, or does (mean of <M> models,
-  prompt v1), with 95\% bootstrap CIs over pairs and two-sided permutation $p$-values (<P>
-  shuffles, the two photos of a pair moving together). Bold: significant after a Bonferroni
-  correction for the <T> tests ($p<.05/<T>$).}
   \label{tab:hard}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
@@ -92,7 +87,7 @@ def _num(x: float) -> str:
     return f"$-${v}" if x < 0 and v != ".00" else v
 
 
-def latex_table(table: pd.DataFrame, n_models: int, n_perm: int) -> str:
+def latex_table(table: pd.DataFrame) -> str:
     """Table tab:hard: per measure, rho [CI] and p for the acceptances on photos not identified
     (wrong_blind) and identified (wrong_seen) in forced choice. A rho is bold when p < .05 / the
     number of tests in FAMILY x OUTCOMES (Bonferroni correction)."""
@@ -110,10 +105,7 @@ def latex_table(table: pd.DataFrame, n_models: int, n_perm: int) -> str:
             cells += [rho, p]
         unit = "pairs" if measure == "dino" else "photos"
         lines.append(f"    {label} ({r.n_rows} {unit}) & " + " & ".join(cells) + r" \\")
-    head = (TABLE_HEAD.replace("<M>", str(n_models))
-            .replace("<P>", f"{n_perm:,}".replace(",", "\\,"))
-            .replace("<T>", str(n_tests)))
-    return head + "\n".join(lines) + "\n" + TABLE_TAIL
+    return TABLE_HEAD + "\n".join(lines) + "\n" + TABLE_TAIL
 
 
 def main() -> None:
@@ -134,7 +126,7 @@ def main() -> None:
     photos = difficulty.load_runs(args.results_root, runs)
     sim = pd.read_csv(args.similarity, dtype={"pair_id": str})[["pair_id", args.key]]
     sim = sim.rename(columns={args.key: "sim"})
-    with Path(args.pairs).open() as f:
+    with Path(args.pairs).open(encoding="utf-8") as f:
         pairs = [json.loads(line) for line in f if line.strip()]
     feats = pd.DataFrame([difficulty.cue_features(p, x) for p in pairs for x in "AB"])
     feats = feats[feats["rationale_valid"] & (feats["n_cues"] > 0)].copy()
@@ -182,7 +174,9 @@ def main() -> None:
     out = args.out / "tables"
     out.mkdir(parents=True, exist_ok=True)
     table.to_csv(out / "pair_difficulty.csv", index=False)
-    (out / "pair_difficulty.tex").write_text(latex_table(table, len(runs), args.n_perm))
+    (out / "pair_difficulty.tex").write_text(
+        latex_table(table), encoding="utf-8"
+    )
 
     print(f"{len(runs)} runs; {len(pair_avg)} pairs; {len(cue)} photos with accepted cues")
     show = table[table["models"] == "all"]

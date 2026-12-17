@@ -57,11 +57,6 @@ TABLE_COLS = ["image_moves", "pair_answers", "pair_cut_cv", "pair_cut_pair", "fc
 TABLE_HEAD = r"""% Written by scripts/decomposition_analysis.py (do not edit by hand).
 \begin{table}[h]
   \centering
-  \caption{Per model, prompt v1. Moved: share of statements whose confidence is higher on their
-  own photo. All four right: share of pairs with four right answers, with the model's answers,
-  with one threshold per model (cross-validated) and with a threshold per pair (upper bound). FC
-  right: share of photos solved in forced choice after their swapped statement was accepted or
-  rejected. Last row: mean of the models, with 95\% bootstrap CIs over pairs.}
   \label{tab:why}
   \footnotesize
   \setlength{\tabcolsep}{2.5pt}
@@ -210,7 +205,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
-    with open(args.pairs) as f:
+    with open(args.pairs, encoding="utf-8") as f:
         pairs = [json.loads(line) for line in f if line.strip()]
     pair_ids = [p["pair_id"] for p in pairs]
     unanimous = np.array([bool(p["in_unanimous_set"]) for p in pairs])
@@ -260,7 +255,9 @@ def main() -> None:
     per_model.to_csv(out / "why_answers_fail.csv", index=False)
     pooled.to_csv(out / "why_answers_fail_pooled.csv", index=False)
     split.to_csv(out / "why_answers_fail_annotator_split.csv", index=False)
-    (out / "why_answers_fail.tex").write_text(latex_table(per_model, pooled))
+    (out / "why_answers_fail.tex").write_text(
+        latex_table(per_model, pooled), encoding="utf-8"
+    )
 
     pct = {"rho_text", "rho_grey"}
     print(f"{len(models)} runs, {len(pair_ids)} pairs, {args.n_boot} bootstrap resamples")

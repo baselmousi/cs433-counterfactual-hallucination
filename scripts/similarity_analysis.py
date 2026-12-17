@@ -114,7 +114,9 @@ def main() -> None:
     for sub in ("tables", "figures"):
         (args.out / sub).mkdir(parents=True, exist_ok=True)
     table.to_csv(args.out / "tables/similarity_quartiles.csv", index=False)
-    (args.out / "figures/similarity_quartiles.tex").write_text(pgfplots(table, bounds))
+    (args.out / "figures/similarity_quartiles.tex").write_text(
+        pgfplots(table, bounds), encoding="utf-8"
+    )
     print(f"{len(runs)} runs, {len(avg)} pairs, similarity = {args.key}")
     for _, r in table[table["metric"].isin(["fc_err", "wrong_blind", "wrong_seen"])].iterrows():
         print(f"Q{r['quartile']} {r['metric']:12s} {r['value'] * 100:5.1f}"

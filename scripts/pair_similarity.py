@@ -96,7 +96,7 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=16)
     args = ap.parse_args()
 
-    pairs = [json.loads(line) for line in open(ROOT / args.pairs)]
+    pairs = [json.loads(line) for line in open(ROOT / args.pairs, encoding="utf-8")]
     device = pick_device()
     processor = AutoImageProcessor.from_pretrained(MODEL_ID, revision=REVISION)
     model = AutoModel.from_pretrained(MODEL_ID, revision=REVISION).eval().to(device)
@@ -124,7 +124,7 @@ def main() -> None:
         print(f"{start + len(batch)}/{len(pairs)} pairs", flush=True)
 
     out = ROOT / args.out
-    with out.open("w", newline="") as f:
+    with out.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
@@ -141,7 +141,7 @@ def main() -> None:
         "n_photos_cropped": cropped,
         "created": datetime.now(UTC).isoformat(),
     }
-    out.with_suffix(".json").write_text(json.dumps(meta, indent=2) + "\n")
+    out.with_suffix(".json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {out} ({len(rows)} pairs, {cropped} framed photos cropped)")
 
 
