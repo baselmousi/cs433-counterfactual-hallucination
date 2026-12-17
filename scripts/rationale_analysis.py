@@ -43,7 +43,7 @@ FAMILIES = ("qwen", "internvl", "gemma")
 
 def features(pairs_path: Path) -> pd.DataFrame:
     """Cue features of every photo whose rationale was accepted and has at least one cue."""
-    with pairs_path.open() as f:
+    with pairs_path.open(encoding="utf-8") as f:
         pairs = [json.loads(line) for line in f if line.strip()]
     feats = pd.DataFrame([difficulty.cue_features(p, x) for p in pairs for x in "AB"])
     feats = feats[feats["rationale_valid"] & (feats["n_cues"] > 0)].copy()
