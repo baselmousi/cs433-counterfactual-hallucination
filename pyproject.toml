@@ -25,7 +25,8 @@ hf = [
     "torchvision>=0.29.0",
     "transformers>=5.22.2",
 ]
-# Report figures only (scripts/make_figures.py); the benchmark does not need it.
+# No script needs it any more (the report's figures were made by hand); kept so that
+# `uv sync --extra report` still works. The benchmark does not need it.
 report = [
     "matplotlib>=3.10",
 ]
