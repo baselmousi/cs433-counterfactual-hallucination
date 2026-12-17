@@ -1,0 +1,19 @@
+{
+  "model_id": "facebook/dinov2-base",
+  "revision": "f9e44c814b77203eaa57a6bdbbd535f21ede1415",
+  "versions": {
+    "torch": "2.14.0",
+    "transformers": "5.22.2",
+    "pillow": "13.0.0",
+    "numpy": "2.3.5"
+  },
+  "device": "mps",
+  "preprocessing": "grey frame of Batch 1 display copies removed (frame_box), then the model's own processor (resize 256, centre crop 224)",
+  "embeddings": {
+    "sim_cls": "cosine of pooler_output (layer-normed CLS token)",
+    "sim_patch": "cosine of the mean of the patch tokens"
+  },
+  "n_pairs": 421,
+  "n_photos_cropped": 694,
+  "created": "2026-12-15T16:11:26.245580+00:00"
+}

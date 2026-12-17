@@ -1,0 +1,29 @@
+% Written by scripts/similarity_analysis.py (do not edit by hand).
+% Needs \usepackage{pgfplots} and \pgfplotsset{compat=1.18} in the preamble.
+\definecolor{seenblue}{HTML}{257DE0}
+\definecolor{blindorange}{HTML}{F47230}
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=4.6cm, xmin=0.6, xmax=4.4, ymin=0, ymax=0.32,
+  xtick={1,2,3,4}, xticklabels={{Q1\\$<0.28$},{Q2\\0.28--0.42},{Q3\\0.42--0.56},{Q4\\$>0.56$}},
+  xticklabel style={align=center, font=\scriptsize},
+  ytick={0,0.1,0.2,0.3}, yticklabel style={font=\scriptsize},
+  xlabel={DINOv2 similarity of the two photos (quartiles)},
+  ylabel={Swapped statements accepted},
+  label style={font=\footnotesize}, major tick length=0pt,
+  axis x line*=bottom, axis y line*=left, axis line style={draw=black!25},
+  y axis line style={draw=none},
+  ymajorgrids, grid style={draw=black!10, line width=0.3pt}, clip=false,
+]
+\addplot[color=seenblue, line width=1.2pt, mark=*, mark size=1.8pt,
+  mark options={draw=white, line width=0.5pt},
+  error bars/.cd, y dir=both, y explicit, error bar style={line width=0.6pt}]
+  coordinates {(1,0.221) += (0,0.029) -= (0,0.030) (2,0.244) += (0,0.032) -= (0,0.031) (3,0.252) += (0,0.032) -= (0,0.029) (4,0.245) += (0,0.025) -= (0,0.026)};
+\node[anchor=west, font=\scriptsize] at (axis cs:0.75,0.305) {photo identified in forced choice};
+\addplot[color=blindorange, line width=1.2pt, mark=square*, mark size=1.8pt,
+  mark options={draw=white, line width=0.5pt},
+  error bars/.cd, y dir=both, y explicit, error bar style={line width=0.6pt}]
+  coordinates {(1,0.125) += (0,0.029) -= (0,0.027) (2,0.152) += (0,0.031) -= (0,0.030) (3,0.208) += (0,0.040) -= (0,0.038) (4,0.203) += (0,0.037) -= (0,0.034)};
+\node[anchor=west, font=\scriptsize] at (axis cs:0.75,0.07) {photo not identified in forced choice};
+\end{axis}
+\end{tikzpicture}
